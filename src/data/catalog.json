@@ -5,7 +5,7 @@
   "handle": "@manifoldailearning",
   "url": "https://www.youtube.com/@manifoldailearning"
  },
- "updated": "2026-11-28T04:42:25+00:00",
+ "updated": "2026-11-28T04:54:08+00:00",
  "playlists": [
   {
    "id": "PLQ9iSNH2qpY4",
@@ -947,7 +947,7 @@
    "published": "2026-11-27",
    "dateApprox": false,
    "duration": 63,
-   "views": 42,
+   "views": 41,
    "description": "Join the FREE Agentic AI Learning Resources community:\nhttps://community.nachiketh.in\n\nLead with the outcomes and responsibilities you already own, then describe the AI work you have actually built. Avoid absolute reliability claims: explain your real failure handling, tests and safeguards.\n\nNachiketh Murthy · Manifold AI Learning\n#AgenticAI #AIEngineering #TechCareers #Shorts",
    "tags": [
     "Agentic AI",
@@ -1027,7 +1027,7 @@
    "published": "2026-11-27",
    "dateApprox": false,
    "duration": 66,
-   "views": 84,
+   "views": 85,
    "description": "Join the FREE Agentic AI Learning Resources community:\nhttps://community.nachiketh.in\n\nA practical ownership lens for AI engineer, solutions architect and forward deployed engineer roles. These are simplified comparisons: responsibilities overlap and vary by company. Read the actual job requirements.\n\nNachiketh Murthy · Manifold AI Learning\n#AgenticAI #AIEngineering #TechCareers #Shorts",
    "tags": [
     "Agentic AI",
@@ -1119,7 +1119,7 @@
    "published": "2026-11-26",
    "dateApprox": false,
    "duration": 38,
-   "views": 193,
+   "views": 191,
    "description": "Join the FREE Agentic AI community: https://community.nachiketh.in\n\nA customer says, “We want an AI agent.” The first step is discovery.\n\nAsk who owns the work today, which step costs the most time, and which mistake would make the project unacceptable.\n\nThose answers help you define a useful first pilot: a real owner, a focused outcome and an explicit guardrail. That is part of the Forward Deployed Engineer’s job.\n\nNachiketh Murthy | Manifold AI Learning\n#AgenticAI #AIEngineering #ProductionAI",
    "tags": []
   },
@@ -5429,7 +5429,7 @@
    "published": "2026-04-27",
    "dateApprox": false,
    "duration": 1476,
-   "views": 18704,
+   "views": 18717,
    "description": "🚀 Move Beyond AI Demos. Ship Production-Ready Agentic AI Systems.\n\nI’m Nachiketh. I help experienced technology professionals move beyond AI demos and build production-ready AI systems — without losing the value of their existing experience.\n\nIf you’re already comfortable with the basics and want to go deeper into how Agentic AI systems are actually engineered for production, start here:\n\n🔥 Agentic AI Enterprise Mastery Bootcamp\n\nGo beyond building agents that work in a notebook.\n\nLearn how to engineer Agentic AI systems with:\n\n• Agent harness engineering\n• State, context, and memory\n• Tools, MCP, and gateway patterns\n• Reliability, retries, queues, and idempotency\n• AI evals and production quality gates\n• Observability and AgentOps\n• Security and threat modeling\n• Deployment and production architecture\n• Enterprise-scale architectural trade-offs\n\nSystems ship. Demos don’t.\n\n👉 https://learn.manifoldailearning.com/services/agenticaibootcamp\n\n🎯 Preparing for Agentic AI Interviews?\n\nLearn how to explain agents, RAG, tools, memory, evals, and production trade-offs with the depth expected from experienced engineers.\n\n👉 https://learn.manifoldailearning.com/services/agentic-interview?utm_source=ytlong\n\n🏗️ Want to Think Like an AI Architect?\n\nLearn AI system design, architecture decisions, reliability, trade-offs, and production thinking — so you can explain not just what you would build, but why.\n\n👉 https://learn.manifoldailearning.com/services/ai-system-design?utm_source=ytlong\n\n🚀 Move Beyond AI Demos. Ship a Production-Ready Agentic AI System.\nSubscribe to Manifold AI Learning for more Agentic AI, RAG, AI Engineering, and Production AI Systems content.\nMost candidates answer this question badly:\n\n“How would you design memory in an agentic AI system?”\n\nThey say short-term memory, long-term memory, Redis, vector database — and stop there.\n\nResources Mentioned in the Video - \n\n⚙️Agentic AI Interview Playbook → \n https://learn.manifoldailearning.com/services/agentic-interview?utm_source=ytlong\n\n🔗  AI Architect System Design — Think Like a Senior Engineer → https://learn.manifoldailearning.com/services/ai-system-design?utm_source=ytlong\n\nExplore Agentic AI Enterprise Mastery Bootcamp:\nhttps://learn.manifoldailearning.com/services/agenticaibootcamp?utm_source=ytlong\n\nBut senior engineers don’t answer memory questions at the storage layer.\n\nThey answer at the policy layer.\n\nIn this video, I break down how to think about memory in agentic AI systems from a production architecture and interview perspective:\n\n* why “Redis + vector DB” is a shallow answer\n* what interviewers are actually testing\n* the different memory types used in production systems\n* where memory systems fail\n* why stale memory, context poisoning, and privacy leakage matter\n* how to structure a senior-level answer in interviews\n\nThis is not a beginner tutorial.\n\nThis is about how serious engineers think through memory, trade-offs, failure modes, and system design.\n\nIf you are preparing for senior AI / GenAI interviews and want to explain architecture questions clearly, check the Agentic AI Interview Playbook:\nhttps://learn.manifoldailearning.com/services/agentic-interview\n\nIf you want to strengthen your AI system design thinking beyond interviews, check AI Architect System Design — Think Like a Senior Engineer:\nhttps://learn.manifoldailearning.com/services/ai-system-design\n\nSystems ship. Demos don’t.",
    "tags": [
     "machine learning",
@@ -7951,7 +7951,7 @@
    "published": "2025-12-23",
    "dateApprox": false,
    "duration": 990,
-   "views": 20597,
+   "views": 20598,
    "description": "🚀 Move Beyond AI Demos. Ship Production-Ready Agentic AI Systems.\n\nI’m Nachiketh. I help experienced technology professionals move beyond AI demos and build production-ready AI systems — without losing the value of their existing experience.\n\nIf you’re already comfortable with the basics and want to go deeper into how Agentic AI systems are actually engineered for production, start here:\n\n🔥 Agentic AI Enterprise Mastery Bootcamp\n\nGo beyond building agents that work in a notebook.\n\nLearn how to engineer Agentic AI systems with:\n\n• Agent harness engineering\n• State, context, and memory\n• Tools, MCP, and gateway patterns\n• Reliability, retries, queues, and idempotency\n• AI evals and production quality gates\n• Observability and AgentOps\n• Security and threat modeling\n• Deployment and production architecture\n• Enterprise-scale architectural trade-offs\n\nSystems ship. Demos don’t.\n\n👉 https://learn.manifoldailearning.com/services/agenticaibootcamp\n\n🎯 Preparing for Agentic AI Interviews?\n\nLearn how to explain agents, RAG, tools, memory, evals, and production trade-offs with the depth expected from experienced engineers.\n\n👉 https://learn.manifoldailearning.com/services/agentic-interview?utm_source=ytlong\n\n🏗️ Want to Think Like an AI Architect?\n\nLearn AI system design, architecture decisions, reliability, trade-offs, and production thinking — so you can explain not just what you would build, but why.\n\n👉 https://learn.manifoldailearning.com/services/ai-system-design?utm_source=ytlong\n\n🚀 Move Beyond AI Demos. Ship a Production-Ready Agentic AI System.\nSubscribe to Manifold AI Learning for more Agentic AI, RAG, AI Engineering, and Production AI Systems content.\n👇 If you want to build this end-to-end (not just understand it):\nJoin my Enterprise Agentic AI Bootcamp\n👉  https://learn.manifoldailearning.com/services/agenticaibootcamp\n\n\nMost Agentic AI demos you see online are not enterprise systems.\nThey’re chatbots pretending to be agents.\n\nIn this video, I break down a REAL enterprise-grade Agentic AI architecture — the kind companies actually expect you to understand in interviews and real-world projects.\n\nYou’ll see:\n• How multi-agent systems work beyond prompt chaining\n• Why orchestration, approvals, and governance matter\n• How enterprises design Agentic AI with auditability & control\n• What separates toy demos from production-ready systems\n\nThis is not theory.\nThis is system-level thinking for Agentic AI.\n\nIf you’re preparing for:\n• Agentic AI interviews\n• Enterprise AI roles\n• System design discussions\n• Real-world GenAI deployments\n\nThis architecture will change how you think.\n\n👇 If you want to build this end-to-end (not just understand it):\nJoin my Enterprise Agentic AI Bootcamp\n👉  https://learn.manifoldailearning.com/services/agenticaibootcamp",
    "tags": [
     "machine learning",
@@ -9776,7 +9776,7 @@
    "published": "2025-10-14",
    "dateApprox": false,
    "duration": 31,
-   "views": 18790,
+   "views": 18791,
    "description": "Industry-recognized certification 🚀\nValidates your ability to design & deploy AI agents.\n\n🎁 Free roadmap 👉 \nhttps://workdrive.zohopublic.in/external/49ed836b93a4dbee98bb51542b6cc0a67b240eb594f141f8080de63836f012b1 #shorts",
    "tags": []
   },

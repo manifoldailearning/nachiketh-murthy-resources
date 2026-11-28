@@ -12,6 +12,7 @@ export function GET() {
       ...v.topics.map((t) => topicName.get(t)),
       ...v.series.map((s) => s.title),
       ...v.tags,
+      ...v.ytTags,
       v.type === 'short' ? 'short' : v.type === 'live' ? 'live session' : '',
     ]
       .filter(Boolean)

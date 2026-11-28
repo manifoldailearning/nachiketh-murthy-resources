@@ -23,6 +23,8 @@ export type Video = {
   descriptionFile?: string;
   primaryCta?: { label: string; url: string };
   tags: string[];
+  /** Keyword tags set on YouTube (search + structured data only). */
+  ytTags: string[];
   topics: string[];
   series: SeriesRef[];
   resources: VideoResource[];
@@ -158,6 +160,7 @@ function build() {
       descriptionFile: c?.descriptionFile,
       primaryCta: c?.primaryCta,
       tags,
+      ytTags: (v.tags ?? []).slice(0, 12),
       topics: topicsFor(haystack),
       series,
       resources: c?.resources ?? [],
@@ -181,6 +184,7 @@ function build() {
       descriptionFile: c.descriptionFile,
       primaryCta: c.primaryCta,
       tags: c.tags,
+      ytTags: [],
       topics: topicsFor(`${c.title} ${c.tags.join(' ')}`),
       series: [],
       resources: c.resources ?? [],

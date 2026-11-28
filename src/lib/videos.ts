@@ -1,76 +1,313 @@
-import rawVideos from '../../videos.json';
+import rawCurated from '../../videos.json';
+import rawCatalog from '../data/catalog.json';
+import { TOPICS, type Topic } from '../config/topics';
 
 export type VideoResourceType = 'pdf' | 'html' | 'code' | 'slides' | 'link' | 'text';
-
-export type VideoResource = {
-  label: string;
-  type: VideoResourceType;
-  url: string;
-};
+export type VideoResource = { label: string; type: VideoResourceType; url: string };
+export type VideoType = 'video' | 'short' | 'live';
+export type SeriesRef = { id: string; slug: string; title: string };
 
 export type Video = {
   slug: string;
-  title: string;
   youtubeId: string;
-  date: string; // YYYY-MM-DD
+  title: string;
+  type: VideoType;
+  /** YYYY-MM-DD, or null when YouTube does not expose it publicly. */
+  date: string | null;
+  dateApprox: boolean;
+  /** Used only for ordering. Equals `date` when known, otherwise estimated from upload order. */
+  sortDate: string;
+  duration: number | null;
+  views: number | null;
   description: string;
   descriptionFile?: string;
-  primaryCta?: {
-    label: string;
-    url: string;
-  };
+  primaryCta?: { label: string; url: string };
+  tags: string[];
+  topics: string[];
+  series: SeriesRef[];
+  resources: VideoResource[];
+};
+
+export type Series = {
+  id: string;
+  slug: string;
+  title: string;
+  videos: Video[];
+};
+
+type CatalogVideo = {
+  id: string;
+  slug: string;
+  title: string;
+  type: VideoType;
+  published: string | null;
+  dateApprox: boolean;
+  duration: number | null;
+  views: number | null;
+  description: string;
+  tags?: string[];
+};
+type CatalogPlaylist = { id: string; slug: string; title: string; videoIds: string[] };
+type Catalog = { updated: string; playlists: CatalogPlaylist[]; videos: CatalogVideo[] };
+
+type CuratedVideo = {
+  slug: string;
+  title: string;
+  youtubeId: string;
+  date: string;
+  description: string;
+  descriptionFile?: string;
+  primaryCta?: { label: string; url: string };
   tags: string[];
   resources: VideoResource[];
 };
 
-function isResource(value: unknown): value is VideoResource {
-  if (!value || typeof value !== 'object') return false;
-  const r = value as Partial<VideoResource>;
-  const allowed: VideoResourceType[] = ['pdf', 'html', 'code', 'slides', 'link', 'text'];
-  return (
-    typeof r.label === 'string' &&
-    typeof r.url === 'string' &&
-    typeof r.type === 'string' &&
-    allowed.includes(r.type as VideoResourceType)
-  );
+const catalog = rawCatalog as unknown as Catalog;
+const curated = (Array.isArray(rawCurated) ? rawCurated : []) as unknown as CuratedVideo[];
+
+/** Placeholder uploads YouTube creates for scheduled/aborted streams. */
+const PLACEHOLDER_TITLE = /^manifold ai learning'?s livestream$/i;
+
+/** Series that are housekeeping rather than learning paths. */
+const HIDDEN_SERIES = new Set(['course-trailer']);
+
+const DAY = 86_400_000;
+const toDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+function estimateShortDates(list: CatalogVideo[]): Map<string, string> {
+  // Shorts listings don't expose dates. We know the order (newest first) and a few
+  // exact dates from RSS, so interpolate between known points for ordering only.
+  const shorts = list.filter((v) => v.type === 'short');
+  const out = new Map<string, string>();
+  const anchors = shorts
+    .map((v, i) => ({ i, t: v.published ? Date.parse(v.published) : NaN }))
+    .filter((a) => !Number.isNaN(a.t));
+  if (!anchors.length) return out;
+  shorts.forEach((v, i) => {
+    if (v.published) return out.set(v.id, v.published);
+    const newer = [...anchors].reverse().find((a) => a.i < i);
+    const older = anchors.find((a) => a.i > i);
+    let t: number;
+    if (newer && older) t = newer.t + ((older.t - newer.t) * (i - newer.i)) / (older.i - newer.i);
+    else if (older) t = older.t + (older.i - i) * DAY;
+    else t = (newer as { t: number; i: number }).t - (i - (newer as { i: number }).i) * 7 * DAY;
+    out.set(v.id, toDate(t));
+  });
+  return out;
 }
 
-function isVideo(value: unknown): value is Video {
-  if (!value || typeof value !== 'object') return false;
-  const v = value as Partial<Video>;
-  return (
-    typeof v.slug === 'string' &&
-    typeof v.title === 'string' &&
-    typeof v.youtubeId === 'string' &&
-    typeof v.date === 'string' &&
-    typeof v.description === 'string' &&
-    (v.descriptionFile === undefined || typeof v.descriptionFile === 'string') &&
-    (v.primaryCta === undefined ||
-      (typeof v.primaryCta === 'object' &&
-        v.primaryCta !== null &&
-        typeof (v.primaryCta as any).label === 'string' &&
-        typeof (v.primaryCta as any).url === 'string')) &&
-    Array.isArray(v.tags) &&
-    v.tags.every((t) => typeof t === 'string') &&
-    Array.isArray(v.resources) &&
-    v.resources.every(isResource)
-  );
+function topicsFor(text: string): string[] {
+  return TOPICS.filter((t) => t.match.test(text)).map((t) => t.slug);
+}
+
+let cache: { videos: Video[]; series: Series[] } | null = null;
+
+function build() {
+  if (cache) return cache;
+  const curatedById = new Map(curated.map((c) => [c.youtubeId, c]));
+  const est = estimateShortDates(catalog.videos);
+
+  const playlists = catalog.playlists.filter((p) => !HIDDEN_SERIES.has(p.slug));
+  const seriesByVideo = new Map<string, SeriesRef[]>();
+  for (const p of playlists) {
+    for (const id of p.videoIds) {
+      const arr = seriesByVideo.get(id) ?? [];
+      arr.push({ id: p.id, slug: p.slug, title: p.title });
+      seriesByVideo.set(id, arr);
+    }
+  }
+
+  const videos: Video[] = [];
+  const seen = new Set<string>();
+  for (const v of catalog.videos) {
+    if (PLACEHOLDER_TITLE.test(v.title.trim())) continue;
+    const c = curatedById.get(v.id);
+    const series = seriesByVideo.get(v.id) ?? [];
+    const tags = c?.tags ?? [];
+    const title = c?.title ?? v.title;
+    const date = c?.date ?? v.published ?? null;
+    const haystack = `${title} ${tags.join(' ')} ${series.map((s) => s.title).join(' ')}`;
+    videos.push({
+      slug: c?.slug ?? v.slug,
+      youtubeId: v.id,
+      title,
+      type: v.type,
+      date,
+      dateApprox: c ? false : v.dateApprox,
+      sortDate: date ?? est.get(v.id) ?? '2000-01-01',
+      duration: v.duration,
+      views: v.views,
+      description: (v.description || c?.description || '').trim(),
+      descriptionFile: c?.descriptionFile,
+      primaryCta: c?.primaryCta,
+      tags,
+      topics: topicsFor(haystack),
+      series,
+      resources: c?.resources ?? [],
+    });
+    seen.add(v.id);
+  }
+  // Curated entries not (yet) in the catalog still get a page.
+  for (const c of curated) {
+    if (seen.has(c.youtubeId)) continue;
+    videos.push({
+      slug: c.slug,
+      youtubeId: c.youtubeId,
+      title: c.title,
+      type: 'video',
+      date: c.date,
+      dateApprox: false,
+      sortDate: c.date,
+      duration: null,
+      views: null,
+      description: c.description,
+      descriptionFile: c.descriptionFile,
+      primaryCta: c.primaryCta,
+      tags: c.tags,
+      topics: topicsFor(`${c.title} ${c.tags.join(' ')}`),
+      series: [],
+      resources: c.resources ?? [],
+    });
+  }
+  videos.sort((a, b) => b.sortDate.localeCompare(a.sortDate));
+
+  const byId = new Map(videos.map((v) => [v.youtubeId, v]));
+  const series: Series[] = playlists
+    .map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      videos: p.videoIds.map((id) => byId.get(id)).filter((v): v is Video => Boolean(v)),
+    }))
+    .filter((s) => s.videos.length > 0);
+
+  cache = { videos, series };
+  return cache;
 }
 
 export function getAllVideos(): Video[] {
-  const list = Array.isArray(rawVideos) ? (rawVideos as unknown[]) : [];
-  const videos = list.filter(isVideo);
-  return videos.slice().sort((a, b) => b.date.localeCompare(a.date));
+  return build().videos;
 }
-
 export function getVideoBySlug(slug: string): Video | undefined {
-  return getAllVideos().find((v) => v.slug === slug);
+  return build().videos.find((v) => v.slug === slug);
+}
+export function getAllSeries(): Series[] {
+  return build().series;
+}
+export function getSeriesBySlug(slug: string): Series | undefined {
+  return build().series.find((s) => s.slug === slug);
+}
+export function getTopicVideos(slug: string): Video[] {
+  return build().videos.filter((v) => v.topics.includes(slug));
+}
+let topicsCache: (Topic & { count: number })[] | null = null;
+export function getTopics(): (Topic & { count: number })[] {
+  topicsCache ??= TOPICS.map((t) => ({ ...t, count: getTopicVideos(t.slug).length })).filter((t) => t.count > 0);
+  return topicsCache;
+}
+export function catalogUpdated(): string {
+  return catalog.updated;
 }
 
+/** Related: neighbours in the same series first, then shared topics. */
+export function getRelated(video: Video, limit = 8): Video[] {
+  const out: Video[] = [];
+  const add = (v?: Video) => {
+    if (v && v.slug !== video.slug && !out.includes(v) && out.length < limit) out.push(v);
+  };
+  for (const ref of video.series) {
+    const s = getSeriesBySlug(ref.slug);
+    if (!s) continue;
+    const i = s.videos.findIndex((v) => v.slug === video.slug);
+    add(s.videos[i + 1]);
+    add(s.videos[i - 1]);
+  }
+  const all = getAllVideos();
+  const scored = all
+    .filter((v) => v.slug !== video.slug && v.type === video.type)
+    .map((v) => ({ v, score: v.topics.filter((t) => video.topics.includes(t)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || b.v.sortDate.localeCompare(a.v.sortDate));
+  for (const { v } of scored) add(v);
+  return out;
+}
+
+// ---------------------------------------------------------------- formatting
 export function truncate(text: string, max = 160): string {
   const s = text.trim().replace(/\s+/g, ' ');
   if (s.length <= max) return s;
   return `${s.slice(0, Math.max(0, max - 1)).trimEnd()}…`;
 }
 
+export function formatDuration(sec: number | null): string {
+  if (!sec) return '';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
 
+export function isoDuration(sec: number | null): string | undefined {
+  if (!sec) return undefined;
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return `PT${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s || (!h && !m) ? `${s}S` : ''}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function formatDate(v: Pick<Video, 'date' | 'dateApprox'>): string {
+  if (!v.date) return '';
+  const [y, m, d] = v.date.split('-').map(Number);
+  return v.dateApprox ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+export const TYPE_LABEL: Record<VideoType, string> = { video: 'Video', short: 'Short', live: 'Live session' };
+
+/** Clean description text for meta tags: no URLs, hashtags or emoji clutter. */
+export function plainSummary(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__|`)/g, '')
+    .replace(/^\s*(#{1,6}|[-*•]|\d+\.)\s+/gm, '')
+    .replace(/#[\p{L}\p{N}_]+/gu, '')
+    .replace(/[👉🔗📌✅🚀🎯💡🔥⏱️📚🧠⚡️➡️👇]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function metaDescription(v: Video): string {
+  const clean = plainSummary(v.description);
+  if (clean.length >= 60) return truncate(clean, 158);
+  const kind = v.type === 'short' ? 'short video' : v.type === 'live' ? 'live session recording' : 'video';
+  const topic = v.series[0]?.title ?? 'Agentic AI, GenAI and production AI engineering';
+  return truncate(`Watch "${v.title}" — a free ${kind} by Nachiketh Murthy (Manifold AI Learning) from ${topic}.`, 158);
+}
+
+export function thumb(id: string, size: 'mq' | 'hq' | 'sd' = 'mq') {
+  return `https://i.ytimg.com/vi/${id}/${size}default.jpg`;
+}
+
+export function youtubeUrl(v: Video) {
+  return v.type === 'short' ? `https://www.youtube.com/shorts/${v.youtubeId}` : `https://www.youtube.com/watch?v=${v.youtubeId}`;
+}
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Plain YouTube description → safe HTML with links and paragraphs. */
+export function descriptionToHtml(text: string): string {
+  const paras = text.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
+  return paras
+    .map((p) => {
+      const html = escapeHtml(p)
+        .replace(
+          /(https?:\/\/[^\s<]+[^\s<.,;:!?)"'])/g,
+          (u) => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>`,
+        )
+        .replace(/\n/g, '<br>');
+      return `<p>${html}</p>`;
+    })
+    .join('\n');
+}

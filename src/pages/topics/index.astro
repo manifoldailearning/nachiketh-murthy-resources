@@ -1,0 +1,98 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getTopics, getTopicVideos, thumb } from '../../lib/videos';
+import { absUrl } from '../../config/site';
+
+const topics = getTopics();
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Agentic AI learning topics',
+    url: absUrl('/topics/'),
+    hasPart: topics.map((t) => ({ '@type': 'CollectionPage', name: t.heading, url: absUrl(`/topics/${t.slug}/`) })),
+  },
+];
+---
+
+<BaseLayout
+  title="Browse Free Agentic AI Videos by Topic | Nachiketh Murthy"
+  description="Free videos grouped by topic: Agentic AI interview prep, AI system design, production agents, RAG, evals, agent memory, MCP, NVIDIA NCP-AAI, MLOps, ML and more."
+  canonicalPath="/topics/"
+  {jsonLd}
+>
+  <section class="wrap lp">
+    <p class="eyebrow">Topics</p>
+    <h1 class="display lp__title">Learn by topic</h1>
+    <p class="lp__intro">Pick the problem you are working on. Each topic page collects every free video, Short and live session on it.</p>
+    <div class="tgrid">
+      {
+        topics.map((t) => {
+          const lead = getTopicVideos(t.slug).find((v) => v.type !== 'short') ?? getTopicVideos(t.slug)[0];
+          return (
+            <a class="tcard" href={`/topics/${t.slug}/`}>
+              {lead && <img src={thumb(lead.youtubeId, 'mq')} alt="" width="320" height="180" loading="lazy" />}
+              <span class="tcard__body">
+                <span class="mono tcard__n">{t.count} videos</span>
+                <span class="display tcard__name">{t.name}</span>
+                <span class="tcard__intro">{t.intro}</span>
+              </span>
+            </a>
+          );
+        })
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+  .tcard {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    text-decoration: none;
+    transition: border-color 0.15s;
+  }
+  .tcard:hover {
+    border-color: var(--accent);
+  }
+  .tcard img {
+    width: 120px;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    border-radius: 6px;
+    height: auto;
+  }
+  .tcard__body {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+  }
+  .tcard__n {
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .tcard__name {
+    font-size: 1.7rem;
+  }
+  .tcard__intro {
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found | Nachiketh Murthy" description="This page does not exist. Search the free Agentic AI video library instead." canonicalPath="/404/" noindex>
+  <section class="wrap" style="padding:5rem 1.25rem;text-align:center">
+    <p class="eyebrow">404</p>
+    <h1 class="display" style="font-size:clamp(3rem,8vw,5.5rem)">This page didn't ship.</h1>
+    <p class="muted" style="max-width:50ch;margin:1rem auto 2rem">The link may be old or mistyped. Everything is still in the library — search it below.</p>
+    <form action="/" method="get" style="display:flex;gap:.5rem;max-width:520px;margin:0 auto">
+      <label class="sr-only" for="q404">Search videos</label>
+      <input id="q404" name="q" type="search" placeholder="Search videos…" style="flex:1;padding:.8rem 1rem;border-radius:8px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);font:inherit" />
+      <button class="btn btn--accent" type="submit">Search</button>
+    </form>
+  </section>
+</BaseLayout>

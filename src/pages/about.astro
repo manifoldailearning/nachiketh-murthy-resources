@@ -1,63 +1,84 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { truncate } from '../lib/videos';
+import CTA from '../components/CTA.astro';
+import { getAllVideos, getAllSeries } from '../lib/videos';
+import { SITE, absUrl } from '../config/site';
 
-const title = 'About Nachiketh Murthy — Manifold AI Learning';
-const description = truncate(
-  'Nachiketh Murthy builds production-grade AI systems and teaches Agentic AI, MLOps, and enterprise AI—helping engineers turn theory into real-world systems.',
-  160,
-);
+const total = getAllVideos().length;
+const series = getAllSeries().length;
+const title = 'About Nachiketh Murthy — Founder, Manifold AI Learning';
+const description =
+  'Nachiketh Murthy helps experienced technology professionals move beyond agentic demos and build production-ready AI systems. Founder of Manifold AI Learning, Bengaluru.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: absUrl('/about/'),
+    mainEntity: {
+      '@type': 'Person',
+      name: SITE.author,
+      jobTitle: 'Founder',
+      worksFor: { '@type': 'Organization', name: SITE.org, url: SITE.website },
+      address: { '@type': 'PostalAddress', addressLocality: 'Bengaluru', addressCountry: 'IN' },
+      knowsAbout: ['Agentic AI', 'Generative AI', 'AI system design', 'Retrieval-augmented generation', 'LLM evaluation', 'MLOps', 'Machine learning'],
+      sameAs: [SITE.youtube, SITE.instagram, SITE.website],
+      url: absUrl('/about/'),
+      image: absUrl('/logo.png'),
+    },
+  },
+];
 ---
 
-<BaseLayout title={title} description={description} canonicalPath="/about/" ogType="website">
-  <section class="about">
-    <header class="about__header">
-      <h1 class="about__title">About Nachiketh Murthy</h1>
-      <p class="about__subtitle">Founder, Manifold AI Learning</p>
-    </header>
-
+<BaseLayout {title} {description} canonicalPath="/about/" {jsonLd}>
+  <section class="wrap lp about">
+    <p class="eyebrow">About</p>
+    <h1 class="display lp__title">Nachiketh Murthy</h1>
+    <p class="lp__intro">Founder, {SITE.org} · Bengaluru</p>
     <div class="about__body">
       <p>
-        I work on building production-grade AI systems—where model quality is only one part of the
-        job. The real work is designing reliable data and evaluation loops, handling drift, shipping
-        safe deployments, and integrating AI into real product constraints.
+        I help experienced technology professionals move beyond agentic demos and build production-ready systems.
+        Model quality is only one part of that job. The real work is reliable data and evaluation loops, safe
+        deployments, observability, cost and latency budgets, and failure modes you have reasoned about before they
+        page you at midnight.
       </p>
       <p>
-        I teach Agentic AI, MLOps, and enterprise AI with an emphasis on engineering fundamentals:
-        observability, cost and latency, failure modes, and maintainable architectures that teams can
-        operate over time.
+        I teach Agentic AI, AI system design, MLOps and enterprise AI with an engineering-first lens, and I deliver
+        enterprise AI training for engineering teams. I'm also the author of an NVIDIA NCP-AAI exam prep guide.
       </p>
       <p>
-        Manifold AI Learning is where I share what I learn—through YouTube education and hands-on
-        bootcamps—so engineers can move from theory to real-world systems with confidence.
+        {SITE.org} is where I share what I learn. This library collects all {total} of my free videos, Shorts and
+        live sessions across {series} series, with the slides and code where I've published them. Search it, pick a
+        topic, or follow a series end to end.
       </p>
+      <p class="about__tag display">Systems ship. Demos don't.</p>
+      <ul class="about__links">
+        <li><a class="chip" href={SITE.youtube} rel="noopener">YouTube</a></li>
+        <li><a class="chip" href={SITE.instagram} rel="noopener">Instagram</a></li>
+        <li><a class="chip" href={SITE.website} rel="noopener">manifoldailearning.com</a></li>
+        <li><a class="chip" href={SITE.community} rel="noopener">Community</a></li>
+      </ul>
     </div>
+    <div style="margin-top:3rem"><CTA /></div>
   </section>
-
-  <style>
-    .about__header {
-      margin-bottom: 1rem;
-    }
-    .about__title {
-      margin: 0 0 0.5rem 0;
-      font-size: clamp(1.5rem, 2.6vw, 2rem);
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-    .about__subtitle {
-      margin: 0;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .about__body {
-      display: grid;
-      gap: 0.85rem;
-      max-width: 80ch;
-    }
-    .about__body p {
-      margin: 0;
-      color: var(--muted);
-    }
-  </style>
 </BaseLayout>
 
+<style>
+  .about__body {
+    max-width: 68ch;
+    margin-top: 2rem;
+    font-size: 1.05rem;
+    color: #d4d4d8;
+  }
+  .about__tag {
+    font-size: 2.4rem;
+    color: var(--accent);
+    margin: 2rem 0 1rem;
+  }
+  .about__links {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+</style>

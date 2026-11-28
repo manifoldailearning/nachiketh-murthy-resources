@@ -1,320 +1,454 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CTA from '../../components/CTA.astro';
-import { getAllVideos, getVideoBySlug, truncate } from '../../lib/videos';
+import VideoCard from '../../components/VideoCard.astro';
+import {
+  getAllVideos,
+  getRelated,
+  getTopics,
+  getSeriesBySlug,
+  metaDescription,
+  descriptionToHtml,
+  formatDate,
+  formatDuration,
+  isoDuration,
+  thumb,
+  youtubeUrl,
+  TYPE_LABEL,
+  type Video,
+} from '../../lib/videos';
+import { TOPICS } from '../../config/topics';
+import { SITE, absUrl } from '../../config/site';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { marked } from 'marked';
+import { Marked } from 'marked';
 
 export function getStaticPaths() {
-  return getAllVideos().map((v) => ({ params: { slug: v.slug } }));
+  return getAllVideos().map((video) => ({ params: { slug: video.slug }, props: { video } }));
 }
 
-const { slug } = Astro.params;
-const video = slug ? getVideoBySlug(slug) : undefined;
+const { video } = Astro.props as { video: Video };
+// Most specific (smallest) topic first, so breadcrumbs and chips lead with the sharpest match.
+const topicCount = new Map(getTopics().map((t) => [t.slug, t.count]));
+const topicBySlug = new Map(TOPICS.map((t) => [t.slug, t]));
+const topics = video.topics
+  .map((t) => topicBySlug.get(t)!)
+  .filter(Boolean)
+  .sort((a, b) => (topicCount.get(a.slug) ?? 0) - (topicCount.get(b.slug) ?? 0));
+const related = getRelated(video, 8);
+const canonicalPath = `/videos/${video.slug}/`;
+const description = metaDescription(video);
+const title = `${video.title} | Nachiketh Murthy`;
+const ytUrl = youtubeUrl(video);
+const dur = formatDuration(video.duration);
 
-const title = video ? `${video.title} — Manifold AI Learning` : 'Video Not Found — Manifold AI Learning';
-const description = video
-  ? truncate(video.description, 160)
-  : truncate('This video could not be found. Return to the video resources home page.', 160);
-const canonicalPath = `/videos/${slug ?? ''}/`;
-
-const base = import.meta.env.BASE_URL;
-const basePrefix = base === '/' ? '' : base.replace(/\/$/, '');
-const homeHref = `${basePrefix}/`;
-const resourceHref = (url: string) => (url.startsWith('/') ? `${basePrefix}${url}` : url);
-
-let descriptionHtml: string | null = null;
-
-if (video?.descriptionFile) {
-  const rel = video.descriptionFile.replace(/^\/+/, ''); // resources/...
-  const filePath = path.join(process.cwd(), 'public', rel);
-
+// Rich markdown description for curated videos, plain YouTube text otherwise.
+let descriptionHtml = '';
+if (video.descriptionFile) {
   try {
-    const md = await fs.readFile(filePath, 'utf8');
-    const renderer = new marked.Renderer();
-    renderer.link = (href, title, text) => {
-      const safeHref = typeof href === 'string' ? href : '#';
-      const titleAttr = title ? ` title="${title}"` : '';
-      const label = typeof text === 'string' ? text : '';
-      return `<a href="${safeHref}"${titleAttr} target="_blank" rel="noopener noreferrer">${label}</a>`;
-    };
-    const html = marked(md, { renderer }) as string;
-    descriptionHtml = html;
+    const md = await fs.readFile(path.join(process.cwd(), 'public', video.descriptionFile.replace(/^\/+/, '')), 'utf8');
+    const marked = new Marked({
+      renderer: {
+        link({ href, title: t, tokens }) {
+          const text = this.parser.parseInline(tokens);
+          const ext = /^https?:/.test(href);
+          return `<a href="${href}"${t ? ` title="${t}"` : ''}${ext ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
+        },
+      },
+    });
+    descriptionHtml = await marked.parse(md);
   } catch {
-    descriptionHtml = null;
+    descriptionHtml = '';
   }
 }
+if (!descriptionHtml && video.description) descriptionHtml = descriptionToHtml(video.description);
+
+// Prev / next inside the first series for a "keep watching" path.
+const primarySeries = video.series[0] ? getSeriesBySlug(video.series[0].slug) : undefined;
+const pos = primarySeries ? primarySeries.videos.findIndex((v) => v.slug === video.slug) : -1;
+const prev = pos > 0 ? primarySeries!.videos[pos - 1] : undefined;
+const next = primarySeries && pos >= 0 ? primarySeries.videos[pos + 1] : undefined;
+
+const crumbTrail = [
+  { name: 'Library', item: absUrl('/') },
+  ...(primarySeries
+    ? [{ name: primarySeries.title, item: absUrl(`/series/${primarySeries.slug}/`) }]
+    : topics[0]
+      ? [{ name: topics[0].name, item: absUrl(`/topics/${topics[0].slug}/`) }]
+      : []),
+  { name: video.title, item: absUrl(canonicalPath) },
+];
+
+const videoLd: Record<string, unknown> = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: video.title,
+  description: (video.description || description).slice(0, 2000),
+  thumbnailUrl: [thumb(video.youtubeId, 'hq'), thumb(video.youtubeId, 'mq')],
+  embedUrl: `https://www.youtube.com/embed/${video.youtubeId}`,
+  url: absUrl(canonicalPath),
+  contentUrl: ytUrl,
+  inLanguage: 'en',
+  isAccessibleForFree: true,
+  author: { '@type': 'Person', name: SITE.author, url: absUrl('/about/') },
+  publisher: { '@type': 'Organization', name: SITE.org, logo: { '@type': 'ImageObject', url: absUrl('/logo.png') } },
+  keywords: [...topics.map((t) => t.name), ...video.tags, ...video.series.map((s) => s.title)].join(', ') || undefined,
+};
+if (video.date) videoLd.uploadDate = video.date;
+if (video.duration) videoLd.duration = isoDuration(video.duration);
+if (video.views) videoLd.interactionStatistic = { '@type': 'InteractionCounter', interactionType: { '@type': 'WatchAction' }, userInteractionCount: video.views };
+if (video.type === 'live') videoLd.publication = { '@type': 'BroadcastEvent', isLiveBroadcast: true };
+
+const jsonLd: Record<string, unknown>[] = [
+  ...(video.date ? [videoLd] : []),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbTrail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })),
+  },
+];
+
+const resIcon: Record<string, string> = { pdf: 'PDF', html: 'HTML', code: 'CODE', slides: 'SLIDES', link: 'LINK', text: 'TXT' };
+const resHref = (u: string) => u;
+const isShort = video.type === 'short';
 ---
 
-<BaseLayout title={title} description={description} canonicalPath={canonicalPath} ogType="article">
-  {video ? (
-    <article class="page">
-      <header class="page__header">
-        <h1 class="page__title">{video.title}</h1>
-        <div class="meta">
-          <time datetime={video.date}>{video.date}</time>
-          <span class="meta__dot">•</span>
-          <ul class="tags" aria-label="Tags">
-            {video.tags.map((t) => (
-              <li class="tag">{t}</li>
-            ))}
-          </ul>
+<BaseLayout {title} {description} {canonicalPath} ogType="video.other" ogImage={thumb(video.youtubeId, 'hq')} {jsonLd}>
+  <article class="wrap vpage">
+    <ol class="crumbs">
+      {crumbTrail.slice(0, -1).map((c) => <li><a href={c.item.replace(SITE.fullBaseUrl, '')}>{c.name}</a></li>)}
+    </ol>
+
+    <div class:list={['vpage__top', { 'vpage__top--short': isShort }]}>
+      <div class="player" data-id={video.youtubeId} data-title={video.title}>
+        <button class="player__btn" type="button" aria-label={`Play: ${video.title}`}>
+          <img
+            src={thumb(video.youtubeId, isShort ? 'hq' : 'hq')}
+            alt={`${video.title} — video thumbnail`}
+            width="480"
+            height="360"
+            fetchpriority="high"
+          />
+          <span class="player__play" aria-hidden="true">
+            <svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6c5.3 1.4 26.5 1.4 26.5 1.4s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#ff6a1f"></path><path d="M45 24 27 14v20z" fill="#120700"></path></svg>
+          </span>
+        </button>
+        <noscript><a href={ytUrl}>Watch on YouTube</a></noscript>
+      </div>
+
+      <div class="vpage__head">
+        <p class="eyebrow">{TYPE_LABEL[video.type]}{primarySeries ? ` · ${primarySeries.title}` : ''}</p>
+        <h1 class="vpage__title">{video.title}</h1>
+        <p class="vpage__meta mono">
+          {video.date && <time datetime={video.date}>{formatDate(video)}</time>}
+          {dur && <span>{dur}</span>}
+          {video.views ? <span>{video.views.toLocaleString('en-US')} views</span> : null}
+        </p>
+        <div class="vpage__actions">
+          <a class="btn btn--accent" href={ytUrl} rel="noopener">Watch on YouTube</a>
+          {video.primaryCta ? (
+            <a class="btn" href={video.primaryCta.url} rel="noopener">{video.primaryCta.label.trim()}</a>
+          ) : (
+            <a class="btn" href={SITE.community} rel="noopener">Get free resources in the community</a>
+          )}
         </div>
-      </header>
-
-      <section class="embed" aria-label="YouTube video">
-        <iframe
-          class="embed__frame"
-          width="560"
-          height="315"
-          src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}`}
-          title={video.title}
-          frameborder="0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowfullscreen
-          loading="lazy"
-        />
-      </section>
-
-      {video.primaryCta && (
-        <section class="primaryCta" aria-label="Primary call to action">
-          <a
-            class="primaryCta__button"
-            href={video.primaryCta.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {video.primaryCta.label}
-          </a>
-        </section>
-      )}
-
-      {descriptionHtml ? (
-        <section class="descRich" aria-label="Detailed description">
-          <div class="descRich__inner" set:html={descriptionHtml} />
-        </section>
-      ) : (
-        <section class="content">
-          <p class="desc">{video.description}</p>
-        </section>
-      )}
-
-      <section class="resources" aria-label="Resources">
-        <h2 class="resources__title">Resources</h2>
-        {video.resources?.length ? (
-          <ul class="resources__list">
-            {video.resources.map((r) => (
-              <li class="resources__item">
-                <a class="resources__link" href={resourceHref(r.url)}>
-                  <span class="resources__label">{r.label}</span>
-                  <span class="resources__type">{r.type}</span>
-                </a>
-              </li>
-            ))}
+        {(topics.length > 0 || video.series.length > 0) && (
+          <ul class="vpage__chips">
+            {topics.map((t) => <li><a class="chip" href={`/topics/${t.slug}/`}>{t.name}</a></li>)}
+            {video.series.map((s) => <li><a class="chip" href={`/series/${s.slug}/`}>▸ {s.title}</a></li>)}
           </ul>
-        ) : (
-          <p class="muted">No resources listed yet.</p>
         )}
-      </section>
+      </div>
+    </div>
 
-      <CTA variant="default" />
-    </article>
-  ) : (
-    <section class="notfound" aria-label="Not found">
-      <h1 class="notfound__title">Video not found</h1>
-      <p class="notfound__desc">
-        This page doesn’t exist (or the slug is wrong). Go back to the list and try again.
-      </p>
-      <a class="notfound__link" href={homeHref}>Back to all videos</a>
-    </section>
-  )}
+    <div class="vpage__body">
+      <div class="vpage__main">
+        {video.resources.length > 0 && (
+          <section class="res" aria-labelledby="res-h">
+            <h2 id="res-h" class="display sec-h">Free resources for this video</h2>
+            <ul class="res__list">
+              {video.resources.map((r) => (
+                <li>
+                  <a class="res__item" href={resHref(r.url)} target={r.type === 'html' ? '_blank' : undefined}>
+                    <span class="res__type">{resIcon[r.type] ?? r.type}</span>
+                    <span>{r.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="about-h">
+          <h2 id="about-h" class="display sec-h">About this {video.type === 'short' ? 'short' : video.type === 'live' ? 'session' : 'video'}</h2>
+          {descriptionHtml ? (
+            <div class="prose" set:html={descriptionHtml} />
+          ) : (
+            <div class="prose">
+              <p>
+                {video.title} — {isShort ? 'a short' : 'a video'} by {SITE.author} on the {SITE.org} YouTube channel
+                {primarySeries ? <>, part of the <a href={`/series/${primarySeries.slug}/`}>{primarySeries.title}</a> series</> : null}.
+                {topics.length > 0 && <> Covers {topics.map((t) => t.name).join(', ')}.</>}
+              </p>
+              <p><a href={ytUrl} rel="noopener">Watch it free on YouTube</a> and browse related videos below.</p>
+            </div>
+          )}
+        </section>
+
+        {primarySeries && (prev || next) && (
+          <nav class="pn" aria-label={`More in ${primarySeries.title}`}>
+            {prev ? <a class="pn__item" href={`/videos/${prev.slug}/`}><span class="mono">← Previous in series</span>{prev.title}</a> : <span />}
+            {next ? <a class="pn__item pn__item--next" href={`/videos/${next.slug}/`}><span class="mono">Next in series →</span>{next.title}</a> : <span />}
+          </nav>
+        )}
+      </div>
+
+      <aside class="vpage__side">
+        <CTA variant="compact" />
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="related" aria-labelledby="rel-h">
+        <h2 id="rel-h" class="display sec-h">Keep learning</h2>
+        <div class="related__grid">
+          {related.map((v) => <VideoCard video={v} />)}
+        </div>
+      </section>
+    )}
+  </article>
+
+  <script>
+    document.querySelectorAll<HTMLElement>('.player').forEach((el) => {
+      el.querySelector('button')?.addEventListener(
+        'click',
+        () => {
+          const f = document.createElement('iframe');
+          f.src = `https://www.youtube-nocookie.com/embed/${el.dataset.id}?autoplay=1&rel=0`;
+          f.title = el.dataset.title ?? 'YouTube video';
+          f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+          f.allowFullscreen = true;
+          el.replaceChildren(f);
+        },
+        { once: true },
+      );
+    });
+  </script>
 
   <style>
-    .page {
+    .vpage {
+      padding-top: 2rem;
+    }
+    .vpage__top {
       display: grid;
-      gap: 1.25rem;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 2rem;
+      align-items: start;
     }
-    .page__title {
-      margin: 0;
-      font-size: clamp(1.5rem, 2.6vw, 2.1rem);
-      letter-spacing: -0.02em;
-      line-height: 1.15;
+    .vpage__top--short {
+      grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     }
-    .meta {
-      margin-top: 0.5rem;
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      flex-wrap: wrap;
-      color: var(--muted);
-    }
-    .meta__dot {
-      opacity: 0.75;
-    }
-    .tags {
-      list-style: none;
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-      padding: 0;
-      margin: 0;
-    }
-    .tag {
-      font-size: 0.8rem;
-      padding: 0.18rem 0.5rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(148, 163, 184, 0.08);
-      color: var(--text);
-    }
-    .embed {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
-      background: rgba(0, 0, 0, 0.25);
-    }
-    .embed__frame {
-      display: block;
-      width: 100%;
+    .player {
+      position: relative;
       aspect-ratio: 16 / 9;
-      height: auto;
+      background: #000;
+      border: 1px solid var(--line-2);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .vpage__top--short .player {
+      aspect-ratio: 9 / 16;
+    }
+    .player__btn {
+      all: unset;
+      cursor: pointer;
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+    .player__btn img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .player__play {
+      position: relative;
+      transition: transform 0.15s;
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.6));
+    }
+    .player__btn:hover .player__play {
+      transform: scale(1.08);
+    }
+    .player :global(iframe) {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       border: 0;
     }
-    .primaryCta {
-      margin-top: 0.85rem;
-    }
-    .primaryCta__button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.65rem 1.1rem;
-      border-radius: 999px;
-      border: 1px solid rgba(79, 70, 229, 0.9);
-      background: #4f46e5;
-      color: #f9fafb;
-      font-weight: 700;
-      text-decoration: none;
-      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.4);
-    }
-    .primaryCta__button:hover {
-      background: #6366f1;
-      box-shadow: 0 10px 34px rgba(79, 70, 229, 0.5);
-    }
-    .desc {
+    .vpage__title {
+      font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+      line-height: 1.2;
       margin: 0;
-      color: var(--text);
-      max-width: 80ch;
+      font-weight: 600;
+      letter-spacing: -0.015em;
     }
-    .resources {
-      padding: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--panel);
+    .vpage__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      font-size: 0.8rem;
+      color: var(--dim);
+      margin: 0.9rem 0 0;
     }
-    .resources__title {
-      margin: 0 0 0.75rem 0;
-      font-size: 1.05rem;
-      letter-spacing: -0.01em;
+    .vpage__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
     }
-    .resources__list {
+    .vpage__chips {
+      list-style: none;
+      padding: 0;
+      margin: 1.25rem 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .vpage__body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 2.5rem;
+      margin-top: 3rem;
+      align-items: start;
+    }
+    .vpage__side {
+      position: sticky;
+      top: 80px;
+    }
+    .sec-h {
+      font-size: 1.9rem;
+      margin: 0 0 1rem;
+    }
+    .res {
+      margin-bottom: 2.5rem;
+      padding: 1.25rem;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255, 106, 31, 0.08), transparent);
+    }
+    .res__list {
       list-style: none;
       padding: 0;
       margin: 0;
       display: grid;
-      gap: 0.5rem;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.6rem;
     }
-    .resources__item {
-      margin: 0;
-    }
-    .resources__link {
+    .res__item {
       display: flex;
-      justify-content: space-between;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.7rem 0.8rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.03);
-      text-decoration: none;
-    }
-    .resources__link:hover {
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .resources__label {
-      font-weight: 650;
-    }
-    .resources__type {
-      color: var(--muted);
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .muted {
-      margin: 0;
-      color: var(--muted);
-    }
-    .notfound {
-      padding: 1.25rem;
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--line-2);
+      border-radius: 8px;
       background: var(--panel);
-    }
-    .notfound__title {
-      margin: 0 0 0.4rem 0;
-      font-size: 1.4rem;
-      letter-spacing: -0.02em;
-    }
-    .notfound__desc {
-      margin: 0 0 0.9rem 0;
-      color: var(--muted);
-    }
-    .notfound__link {
-      display: inline-flex;
-      padding: 0.55rem 0.8rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(148, 163, 184, 0.1);
       text-decoration: none;
-      font-weight: 600;
+      font-weight: 500;
     }
-    .notfound__link:hover {
-      background: rgba(148, 163, 184, 0.16);
+    .res__item:hover {
+      border-color: var(--accent);
     }
-    .descRich {
-      margin-top: 0.5rem;
-      padding: 0.75rem 0.5rem 0;
+    .res__type {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      background: var(--accent);
+      color: var(--accent-ink);
     }
-    .descRich__inner {
-      max-width: 80ch;
+    .prose {
+      color: #d4d4d8;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+    .prose :global(a) {
+      color: var(--accent);
+    }
+    .prose :global(h1),
+    .prose :global(h2),
+    .prose :global(h3) {
+      font-size: 1.15rem;
+      margin: 1.6rem 0 0.5rem;
       color: var(--text);
-      line-height: 1.7;
-      font-size: 0.97rem;
     }
-    .descRich__inner p {
-      margin: 0 0 0.8rem 0;
+    .prose :global(p) {
+      margin: 0 0 1rem;
     }
-    .descRich__inner h2,
-    .descRich__inner h3,
-    .descRich__inner h4 {
-      margin: 1.1rem 0 0.6rem 0;
-      letter-spacing: -0.01em;
+    .prose :global(ul),
+    .prose :global(ol) {
+      padding-left: 1.2rem;
     }
-    .descRich__inner ul,
-    .descRich__inner ol {
-      padding-left: 1.4rem;
-      margin: 0 0 0.8rem 0;
+    .prose :global(code) {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: var(--panel-2);
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
     }
-    .descRich__inner li {
-      margin: 0.2rem 0;
+    .pn {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 2.5rem;
     }
-    .descRich__inner a {
-      color: rgba(129, 230, 217, 0.9);
-      text-decoration: underline;
+    .pn__item {
+      display: grid;
+      gap: 0.3rem;
+      padding: 1rem;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      text-decoration: none;
+      font-weight: 500;
+      line-height: 1.35;
     }
-    .descRich__inner a:hover {
-      color: #a5b4fc;
+    .pn__item:hover {
+      border-color: var(--line-2);
+    }
+    .pn__item span {
+      font-size: 0.72rem;
+      color: var(--accent);
+    }
+    .pn__item--next {
+      text-align: right;
+    }
+    .related {
+      margin-top: 4rem;
+    }
+    .related__grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+    @media (max-width: 900px) {
+      .vpage__top,
+      .vpage__top--short,
+      .vpage__body {
+        grid-template-columns: 1fr;
+      }
+      .vpage__top--short .player {
+        max-width: 360px;
+        margin: 0 auto;
+        width: 100%;
+      }
+      .vpage__side {
+        position: static;
+      }
     }
   </style>
 </BaseLayout>
-

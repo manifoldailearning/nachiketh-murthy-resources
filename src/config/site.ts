@@ -1,6 +1,15 @@
 export const SITE = {
-  site: 'https://manifoldailearning.github.io',
-  base: '/nachiketh-murthy-resources',
-  fullBaseUrl: 'https://manifoldailearning.github.io/nachiketh-murthy-resources',
+  name: 'Nachiketh Murthy — Free Agentic AI Resources',
+  shortName: 'Manifold AI Learning Resources',
+  org: 'Manifold AI Learning',
+  author: 'Nachiketh Murthy',
+  fullBaseUrl: 'https://resources.nachiketh.in',
+  youtube: 'https://www.youtube.com/@manifoldailearning',
+  bootcamp: 'https://bootcamp.nachiketh.in',
+  community: 'https://community.nachiketh.in',
+  website: 'https://manifoldailearning.com',
+  instagram: 'https://www.instagram.com/nachikethai/',
+  logo: '/logo.png',
 } as const;
 
+export const absUrl = (path: string) => `${SITE.fullBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;

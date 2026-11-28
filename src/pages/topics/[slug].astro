@@ -1,0 +1,142 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import VideoCard from '../../components/VideoCard.astro';
+import CTA from '../../components/CTA.astro';
+import { getTopics, getTopicVideos, getAllSeries, truncate } from '../../lib/videos';
+import { absUrl } from '../../config/site';
+
+export function getStaticPaths() {
+  return getTopics().map((t) => ({ params: { slug: t.slug }, props: { topic: t } }));
+}
+const { topic } = Astro.props as { topic: ReturnType<typeof getTopics>[number] };
+const videos = getTopicVideos(topic.slug);
+const longform = videos.filter((v) => v.type !== 'short');
+const shorts = videos.filter((v) => v.type === 'short');
+const withRes = videos.filter((v) => v.resources.length);
+const series = getAllSeries()
+  .map((s) => ({ s, n: s.videos.filter((v) => v.topics.includes(topic.slug)).length }))
+  .filter((x) => x.n >= 2)
+  .sort((a, b) => b.n - a.n)
+  .slice(0, 6);
+const others = getTopics().filter((t) => t.slug !== topic.slug);
+
+const canonicalPath = `/topics/${topic.slug}/`;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: topic.heading,
+    description: topic.intro,
+    url: absUrl(canonicalPath),
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: videos.length,
+      itemListElement: videos.slice(0, 50).map((v, i) => ({ '@type': 'ListItem', position: i + 1, url: absUrl(`/videos/${v.slug}/`), name: v.title })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Library', item: absUrl('/') },
+      { '@type': 'ListItem', position: 2, name: 'Topics', item: absUrl('/topics/') },
+      { '@type': 'ListItem', position: 3, name: topic.name, item: absUrl(canonicalPath) },
+    ],
+  },
+];
+---
+
+<BaseLayout title={`${topic.heading} — ${videos.length} Free Videos | Nachiketh Murthy`} description={truncate(topic.intro, 158)} {canonicalPath} {jsonLd}>
+  <section class="wrap lp">
+    <ol class="crumbs"><li><a href="/">Library</a></li><li><a href="/topics/">Topics</a></li></ol>
+    <p class="eyebrow">Topic · {videos.length} free videos</p>
+    <h1 class="display lp__title">{topic.heading}</h1>
+    <p class="lp__intro">{topic.intro}</p>
+    <p class="lp__actions">
+      <a class="btn" href={`/?topic=${topic.slug}`}>Search within this topic</a>
+      {withRes.length > 0 && <a class="btn" href={`/?topic=${topic.slug}&res=1`}>{withRes.length} with slides &amp; downloads</a>}
+    </p>
+
+    {series.length > 0 && (
+      <div class="lp__series">
+        <h2 class="mono lp__label">Series covering this topic</h2>
+        <ul>{series.map(({ s, n }) => <li><a class="chip" href={`/series/${s.slug}/`}>{s.title} · {n}</a></li>)}</ul>
+      </div>
+    )}
+
+    {longform.length > 0 && (
+      <section>
+        <h2 class="display lp__h2">Videos &amp; live sessions <span>{longform.length}</span></h2>
+        <div class="lp__grid">{longform.map((v) => <VideoCard video={v} />)}</div>
+      </section>
+    )}
+    {shorts.length > 0 && (
+      <section>
+        <h2 class="display lp__h2">Shorts <span>{shorts.length}</span></h2>
+        <div class="lp__grid lp__grid--shorts">{shorts.map((v) => <VideoCard video={v} />)}</div>
+      </section>
+    )}
+
+    <div class="lp__series" style="margin-top:3rem">
+      <h2 class="mono lp__label">Other topics</h2>
+      <ul>{others.map((t) => <li><a class="chip" href={`/topics/${t.slug}/`}>{t.name} · {t.count}</a></li>)}</ul>
+    </div>
+    <div style="margin-top:3rem"><CTA /></div>
+  </section>
+</BaseLayout>
+
+<style is:global>
+  .lp {
+    padding-top: 2.5rem;
+  }
+  .lp__title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    max-width: 22ch;
+  }
+  .lp__intro {
+    font-size: 1.1rem;
+    color: var(--muted);
+    max-width: 68ch;
+    margin: 1.25rem 0 0;
+  }
+  .lp__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 1.5rem 0 0;
+  }
+  .lp__label {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+    margin: 0 0 0.6rem;
+  }
+  .lp__series {
+    margin-top: 2rem;
+  }
+  .lp__series ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .lp__h2 {
+    font-size: 2.2rem;
+    margin: 3rem 0 1rem;
+  }
+  .lp__h2 span {
+    color: var(--dim);
+  }
+  .lp__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+  }
+  .lp__grid--shorts {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+</style>

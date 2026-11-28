@@ -1,114 +1,139 @@
 ---
 import type { Video } from '../lib/videos';
-import { truncate } from '../lib/videos';
+import { formatDate, formatDuration, thumb } from '../lib/videos';
 
-type Props = {
-  video: Video;
-};
-
-const { video } = Astro.props as Props;
-const base = import.meta.env.BASE_URL;
-const basePrefix = base === '/' ? '' : base.replace(/\/$/, '');
-const href = `${basePrefix}/videos/${video.slug}/`;
+type Props = { video: Video; eager?: boolean; index?: number };
+const { video, eager = false, index } = Astro.props as Props;
+const href = `/videos/${video.slug}/`;
+const dur = formatDuration(video.duration);
+const hasRes = video.resources.length > 0;
 ---
 
 <article
-  class="card"
+  class="vcard"
   data-slug={video.slug}
-  data-title={video.title}
-  data-desc={video.description}
-  data-tags={video.tags.join(' ')}
+  data-type={video.type}
+  data-topics={video.topics.join(' ')}
+  data-series={video.series.map((s) => s.slug).join(' ')}
+  data-date={video.sortDate}
+  data-views={video.views ?? 0}
+  data-res={hasRes ? '1' : '0'}
 >
-  <header class="card__header">
-    <h2 class="card__title">
-      <a class="card__link" href={href}>{video.title}</a>
-    </h2>
-    <time class="card__meta" datetime={video.date}>{video.date}</time>
-  </header>
-
-  <p class="card__desc">{truncate(video.description, 160)}</p>
-
-  <ul class="tags" aria-label="Tags">
-    {video.tags.map((t) => (
-      <li class="tag">{t}</li>
-    ))}
-  </ul>
-
-  <div class="card__actions">
-    <a class="button" href={href}>Open</a>
+  <a class="vcard__media" href={href} tabindex="-1" aria-hidden="true">
+    <img
+      src={thumb(video.youtubeId, 'mq')}
+      alt=""
+      width="320"
+      height="180"
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+    />
+    <span class="vcard__badges">
+      {index !== undefined && <span class="badge">#{index}</span>}
+      {video.type === 'live' && <span class="badge badge--live">Live</span>}
+      {video.type === 'short' && <span class="badge badge--short">Short</span>}
+      {hasRes && <span class="badge badge--res">Slides + files</span>}
+    </span>
+    {dur && <span class="vcard__dur badge">{dur}</span>}
+  </a>
+  <div class="vcard__body">
+    <h3 class="vcard__title"><a href={href}>{video.title}</a></h3>
+    <p class="vcard__meta">
+      {video.date && <time datetime={video.date}>{formatDate(video)}</time>}
+      {video.series[0] && <span>{video.series[0].title}</span>}
+    </p>
   </div>
 </article>
 
 <style>
-  .card {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--panel);
-    display: grid;
-    gap: 0.75rem;
-  }
-  .card__header {
+  .vcard {
     display: flex;
-    gap: 0.75rem;
-    justify-content: space-between;
-    align-items: baseline;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.15s, transform 0.15s;
+    content-visibility: auto;
+    contain-intrinsic-size: 300px 290px;
   }
-  .card__title {
+  .vcard:hover {
+    border-color: var(--line-2);
+    transform: translateY(-2px);
+  }
+  .vcard__media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    overflow: hidden;
+  }
+  .vcard__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.92);
+  }
+  .vcard[data-type='short'] .vcard__media img {
+    object-fit: contain;
+    background: #050505;
+  }
+  .vcard__badges {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+  .vcard__dur {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+  .vcard__body {
+    padding: 0.8rem 0.9rem 0.95rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 0.4rem;
+  }
+  .vcard__title {
     margin: 0;
-    font-size: 1.05rem;
-    letter-spacing: -0.01em;
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  .card__link {
-    color: inherit;
+  .vcard__title a {
     text-decoration: none;
   }
-  .card__link:hover {
-    text-decoration: underline;
+  .vcard__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
   }
-  .card__meta {
-    color: var(--muted);
-    font-size: 0.9rem;
-    white-space: nowrap;
+  .vcard {
+    position: relative;
   }
-  .card__desc {
+  .vcard__title a:hover {
+    color: var(--accent);
+  }
+  .vcard__meta {
     margin: 0;
-    color: var(--muted);
-  }
-  .tags {
-    list-style: none;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    padding: 0;
-    margin: 0;
+    gap: 0.25rem 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--dim);
   }
-  .tag {
-    font-size: 0.8rem;
-    padding: 0.18rem 0.5rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: rgba(148, 163, 184, 0.08);
-    color: var(--text);
-  }
-  .card__actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-  .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.55rem 0.8rem;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: rgba(148, 163, 184, 0.1);
-    color: var(--text);
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .button:hover {
-    background: rgba(148, 163, 184, 0.16);
+  .vcard__meta span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
   }
 </style>
-

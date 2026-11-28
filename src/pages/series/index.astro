@@ -1,0 +1,93 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllSeries, thumb } from '../../lib/videos';
+import { absUrl } from '../../config/site';
+
+const series = getAllSeries();
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Free video series and playlists',
+    url: absUrl('/series/'),
+    hasPart: series.map((s) => ({ '@type': 'ItemList', name: s.title, url: absUrl(`/series/${s.slug}/`), numberOfItems: s.videos.length })),
+  },
+];
+---
+
+<BaseLayout
+  title="Free Agentic AI, MLOps & ML Video Series | Nachiketh Murthy"
+  description={`${series.length} free playlists in watch order: Agentic AI interview prep, Agentic AI Ops, Forward Deployed AI Engineer, Production RAG, NVIDIA NCP-AAI, Claude Code, MLOps, PyTorch and more.`}
+  canonicalPath="/series/"
+  {jsonLd}
+>
+  <section class="wrap lp">
+    <p class="eyebrow">Series &amp; playlists</p>
+    <h1 class="display lp__title">Follow a path, in order</h1>
+    <p class="lp__intro">Structured playlists you can work through start to finish — from Agentic AI in production to classic ML and MLOps foundations.</p>
+    <div class="sgrid">
+      {
+        series.map((s) => (
+          <a class="scard" href={`/series/${s.slug}/`}>
+            <span class="scard__thumb">
+              <img src={thumb(s.videos[0].youtubeId, 'mq')} alt="" width="320" height="180" loading="lazy" />
+              <span class="badge">{s.videos.length} videos</span>
+            </span>
+            <span class="scard__title">{s.title}</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .sgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+    margin-top: 2.5rem;
+  }
+  .scard {
+    display: grid;
+    gap: 0.6rem;
+    text-decoration: none;
+    padding: 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel);
+    transition: border-color 0.15s;
+  }
+  .scard:hover {
+    border-color: var(--accent);
+  }
+  .scard__thumb {
+    position: relative;
+    display: block;
+  }
+  .scard__thumb::before {
+    content: '';
+    position: absolute;
+    inset: -4px 8px auto;
+    height: 4px;
+    background: var(--line-2);
+    border-radius: 4px 4px 0 0;
+  }
+  .scard__thumb img {
+    width: 100%;
+    aspect-ratio: 16/9;
+    object-fit: cover;
+    border-radius: 6px;
+    height: auto;
+  }
+  .scard__thumb .badge {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 0.4rem;
+  }
+  .scard__title {
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 0 0.2rem 0.2rem;
+  }
+</style>

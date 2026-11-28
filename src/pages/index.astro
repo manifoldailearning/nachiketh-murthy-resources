@@ -8,6 +8,11 @@ import { getAllVideos, getAllSeries, getTopics } from '../lib/videos';
 import { SITE, absUrl } from '../config/site';
 
 const videos = getAllVideos();
+// Default view: lead with longform (videos + live sessions) for the first rows, then everything by date.
+const LEAD = 28; // 7 rows on a 4-column desktop grid; JS recomputes for the actual column count
+const lead = videos.filter((v) => v.type !== 'short').slice(0, LEAD);
+const leadSet = new Set(lead);
+const ordered = [...lead, ...videos.filter((v) => !leadSet.has(v))];
 const series = getAllSeries();
 const topics = getTopics();
 
@@ -164,7 +169,7 @@ const jsonLd = [
     </form>
 
     <div class="grid" id="grid">
-      {videos.map((v, i) => <VideoCard video={v} eager={i < 6} />)}
+      {ordered.map((v, i) => <VideoCard video={v} eager={i < 6} />)}
     </div>
     <p id="empty" class="empty" hidden>
       Nothing matched. Try a broader word, or <a href={SITE.community}>ask in the free community</a> — the topic may
@@ -209,7 +214,18 @@ const jsonLd = [
     const empty = document.querySelector<HTMLElement>('#empty')!;
     const more = document.querySelector<HTMLButtonElement>('#more')!;
     const reset = document.querySelector<HTMLButtonElement>('#reset')!;
-    const cards = Array.from(grid.querySelectorAll<HTMLElement>('.vcard'));
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>('.vcard')).sort((a, b) =>
+      b.dataset.date!.localeCompare(a.dataset.date!),
+    );
+    const LEAD_ROWS = 6;
+
+    /** Default view: first LEAD_ROWS rows are longform only, then all formats by date. */
+    function longformFirst(list: HTMLElement[]) {
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+      const lead = list.filter((c) => c.dataset.type !== 'short').slice(0, cols * LEAD_ROWS);
+      const leadSet = new Set(lead);
+      return [...lead, ...list.filter((c) => !leadSet.has(c))];
+    }
     const bySlug = new Map(cards.map((c) => [c.dataset.slug!, c]));
 
     let fuse: Fuse<Entry> | null = null;
@@ -270,15 +286,18 @@ const jsonLd = [
             : Number(b.dataset.views) - Number(a.dataset.views),
         );
       }
-      const match = order.filter(
+      let match = order.filter(
         (c) =>
           (!s.type || c.dataset.type === s.type) &&
           (!s.topic || c.dataset.topics!.split(' ').includes(s.topic)) &&
           (!s.series || c.dataset.series!.split(' ').includes(s.series)) &&
           (!s.res || c.dataset.res === '1'),
       );
+      if (!s.q && !s.type && s.sort === 'new') match = longformFirst(match);
+      const matchSet = new Set(match);
       const frag = document.createDocumentFragment();
-      for (const c of order) frag.appendChild(c);
+      for (const c of match) frag.appendChild(c);
+      for (const c of order) if (!matchSet.has(c)) frag.appendChild(c);
       grid.appendChild(frag);
       const show = new Set(match.slice(0, limit));
       for (const c of cards) c.hidden = !show.has(c);
@@ -323,6 +342,14 @@ const jsonLd = [
       if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
         e.preventDefault();
         q.focus();
+      }
+    });
+    let lastCols = 0;
+    window.addEventListener('resize', () => {
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      if (cols !== lastCols) {
+        lastCols = cols;
+        apply(false);
       }
     });
     apply();

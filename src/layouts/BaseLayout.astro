@@ -1,5 +1,7 @@
 ---
 import { SITE, absUrl } from '../config/site';
+import { PRODUCTS, withUtm } from '../config/products';
+const footerProducts = ['enterprise-mastery', 'interview-playbook', 'ai-architect', 'prod-rag', 'evals', 'fde-residency', 'ncp-aai'].map((id) => PRODUCTS.find((p) => p.id === id)!);
 
 type Props = {
   title: string;
@@ -23,6 +25,7 @@ const nav = [
   { label: 'Library', href: '/', match: (p: string) => p === '/' || p.startsWith('/videos/') },
   { label: 'Topics', href: '/topics/', match: (p: string) => p.startsWith('/topics/') },
   { label: 'Series', href: '/series/', match: (p: string) => p.startsWith('/series/') },
+  { label: 'Programs', href: '/programs/', match: (p: string) => p.startsWith('/programs/') },
   { label: 'About', href: '/about/', match: (p: string) => p.startsWith('/about/') },
 ];
 ---
@@ -215,6 +218,11 @@ const nav = [
         background: var(--accent);
         color: var(--accent-ink);
       }
+      @media (max-width: 760px) {
+        .hide-sm {
+          display: none;
+        }
+      }
       .sr-only {
         position: absolute;
         width: 1px;
@@ -318,7 +326,7 @@ const nav = [
           overflow-x: auto;
         }
         .nav .btn {
-          margin-left: auto;
+          display: none;
         }
       }
 
@@ -333,7 +341,7 @@ const nav = [
       }
       .site-footer__grid {
         display: grid;
-        grid-template-columns: 2fr 1fr 1fr;
+        grid-template-columns: 2fr 1fr 1.4fr 1fr;
         gap: 2rem;
       }
       .site-footer h2 {
@@ -366,7 +374,33 @@ const nav = [
         line-height: 1;
         margin: 0 0 0.6rem;
       }
+      .mbar {
+        display: none;
+      }
       @media (max-width: 760px) {
+        .mbar {
+          display: flex;
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          z-index: 30;
+          justify-content: space-between;
+          align-items: center;
+          gap: 0.75rem;
+          padding: 0.65rem 1rem;
+          background: var(--accent);
+          color: var(--accent-ink);
+          text-decoration: none;
+          font-size: 0.82rem;
+          box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.4);
+        }
+        .mbar strong {
+          white-space: nowrap;
+        }
+        body {
+          padding-bottom: 52px;
+        }
         .site-footer__grid {
           grid-template-columns: 1fr 1fr;
         }
@@ -391,7 +425,7 @@ const nav = [
               </a>
             ))
           }
-          <a class="btn btn--accent" href={SITE.community} rel="noopener">Join free community</a>
+          <a class="btn btn--accent" href={SITE.community} rel="noopener">Join <span class="hide-sm">free </span>community</a>
         </nav>
       </div>
     </header>
@@ -419,6 +453,13 @@ const nav = [
           </ul>
         </div>
         <div>
+          <h2>Programmes</h2>
+          <ul>
+            {footerProducts.map((p) => <li><a href={withUtm(p.url, 'footer', p.id)} rel="noopener">{p.name}</a></li>)}
+            <li><a href="/programs/">All programmes →</a></li>
+          </ul>
+        </div>
+        <div>
           <h2>Elsewhere</h2>
           <ul>
             <li><a href={SITE.youtube} rel="noopener">YouTube</a></li>
@@ -432,5 +473,9 @@ const nav = [
         © {new Date().getFullYear()} {SITE.org}. All videos are free on YouTube.
       </div>
     </footer>
+
+    <a class="mbar" href={SITE.community} rel="noopener">
+      <span>Free slides, patterns &amp; interview prep</span><strong>Join the community →</strong>
+    </a>
   </body>
 </html>

@@ -101,6 +101,23 @@ function topicsFor(text: string): string[] {
 }
 
 let cache: { videos: Video[]; series: Series[] } | null = null;
+let titleCount: Map<string, number> | null = null;
+let summaryCount: Map<string, number> | null = null;
+const summaryKey = (v: Video) => plainSummary(v.description).slice(0, 140).toLowerCase();
+
+/** Page <title>: disambiguated when two uploads share a YouTube title. */
+export function pageTitle(v: Video): string {
+  titleCount ??= getAllVideos().reduce((m, x) => m.set(x.title.toLowerCase(), (m.get(x.title.toLowerCase()) ?? 0) + 1), new Map());
+  const dup = (titleCount.get(v.title.toLowerCase()) ?? 0) > 1;
+  let tag = dup ? ` (${TYPE_LABEL[v.type]}${v.date ? `, ${formatDate(v)}` : ''})` : '';
+  if (dup) {
+    const twins = getAllVideos().filter(
+      (x) => x.title.toLowerCase() === v.title.toLowerCase() && x.type === v.type && formatDate(x) === formatDate(v),
+    );
+    if (twins.length > 1) tag = tag.replace(/\)$/, `, part ${twins.findIndex((x) => x.slug === v.slug) + 1})`);
+  }
+  return `${v.title}${tag} | Nachiketh Murthy`;
+}
 
 function build() {
   if (cache) return cache;
@@ -279,10 +296,15 @@ export function plainSummary(text: string): string {
 
 export function metaDescription(v: Video): string {
   const clean = plainSummary(v.description);
-  if (clean.length >= 60) return truncate(clean, 158);
+  summaryCount ??= getAllVideos().reduce((m, x) => m.set(summaryKey(x), (m.get(summaryKey(x)) ?? 0) + 1), new Map());
+  const shared = (summaryCount.get(summaryKey(v)) ?? 0) > 1;
+  if (clean.length >= 60 && !shared) return truncate(clean, 158);
+  if (clean.length >= 60) return truncate(`${v.title}${v.date ? ` (${formatDate(v)})` : ''}: ${clean}`, 158);
   const kind = v.type === 'short' ? 'short video' : v.type === 'live' ? 'live session recording' : 'video';
   const topic = v.series[0]?.title ?? 'Agentic AI, GenAI and production AI engineering';
-  return truncate(`Watch "${v.title}" — a free ${kind} by Nachiketh Murthy (Manifold AI Learning) from ${topic}.`, 158);
+  const when = v.date ? ` Published ${formatDate(v)}.` : '';
+  const name = pageTitle(v).replace(/ \| Nachiketh Murthy$/, '');
+  return truncate(`Watch "${name}" — a free ${kind} by Nachiketh Murthy from ${topic}.${when}`, 158);
 }
 
 export function thumb(id: string, size: 'mq' | 'hq' | 'sd' = 'mq') {

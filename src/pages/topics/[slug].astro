@@ -2,6 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import VideoCard from '../../components/VideoCard.astro';
 import CTA from '../../components/CTA.astro';
+import ProductRail from '../../components/ProductRail.astro';
+import { productsFor } from '../../lib/products';
 import { getTopics, getTopicVideos, getAllSeries, truncate } from '../../lib/videos';
 import { absUrl } from '../../config/site';
 
@@ -18,6 +20,7 @@ const series = getAllSeries()
   .filter((x) => x.n >= 2)
   .sort((a, b) => b.n - a.n)
   .slice(0, 6);
+const products = productsFor([topic.slug], videos.slice(0, 30).map((v) => v.title).join(' '), 3);
 const others = getTopics().filter((t) => t.slug !== topic.slug);
 
 const canonicalPath = `/topics/${topic.slug}/`;
@@ -27,6 +30,7 @@ const jsonLd = [
     '@type': 'CollectionPage',
     name: topic.heading,
     description: topic.intro,
+    keywords: topic.keywords.join(', '),
     url: absUrl(canonicalPath),
     mainEntity: {
       '@type': 'ItemList',
@@ -56,6 +60,13 @@ const jsonLd = [
       <a class="btn" href={`/?topic=${topic.slug}`}>Search within this topic</a>
       {withRes.length > 0 && <a class="btn" href={`/?topic=${topic.slug}&res=1`}>{withRes.length} with slides &amp; downloads</a>}
     </p>
+
+    <div class="lp__series">
+      <h2 class="mono lp__label">People search for</h2>
+      <ul>{topic.keywords.map((k) => <li><span class="chip">{k}</span></li>)}</ul>
+    </div>
+
+    <div style="margin-top:2.5rem"><ProductRail products={products} campaign="topic-page" content={topic.slug} heading={`Go deeper on ${topic.name}`} /></div>
 
     {series.length > 0 && (
       <div class="lp__series">

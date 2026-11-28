@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import VideoCard from '../components/VideoCard.astro';
 import CTA from '../components/CTA.astro';
+import ProductRail from '../components/ProductRail.astro';
+import { PRODUCTS, FREE_LINKS, withUtm } from '../config/products';
 import { getAllVideos, getAllSeries, getTopics } from '../lib/videos';
 import { SITE, absUrl } from '../config/site';
 
@@ -14,6 +16,29 @@ const withRes = videos.filter((v) => v.resources.length).length;
 
 const title = 'Free Agentic AI Videos, Interview Prep & Resources | Nachiketh Murthy';
 const description = `Search ${videos.length}+ free videos on Agentic AI, AI system design, RAG, evals, MLOps and AI interview prep by Nachiketh Murthy (Manifold AI Learning) — with slides, code and guides.`;
+
+const faqs = [
+  {
+    q: 'Are these Agentic AI videos really free?',
+    a: `Yes. All ${videos.length} videos, Shorts and live sessions are free on YouTube, and this library is free to search. ${withRes} videos also have free slides, PDFs or code to download.`,
+  },
+  {
+    q: 'Who is this library for?',
+    a: 'Experienced software, backend, DevOps, data and ML engineers moving into GenAI and Agentic AI roles — people who want to build production-ready agent systems, clear AI engineer and AI architect interviews, or move into Forward Deployed AI Engineer roles.',
+  },
+  {
+    q: 'Where should I start learning Agentic AI?',
+    a: 'Start with the Agentic AI topic page for fundamentals, then follow a series in order. If you are preparing for interviews, go to Agentic AI Interview Prep and AI System Design. Use the search box to jump straight to a problem such as RAG, guardrails, agent memory or evals.',
+  },
+  {
+    q: 'How often is the library updated?',
+    a: 'Every day. New uploads from the Manifold AI Learning YouTube channel are added automatically each morning (IST).',
+  },
+  {
+    q: 'Where can I get slides, code and help?',
+    a: 'Filter by "Has slides / downloads" for videos with files, and join the free community at community.nachiketh.in for production patterns, interview prep resources and questions. For structured learning, see the programmes page.',
+  },
+];
 
 const jsonLd = [
   {
@@ -36,6 +61,11 @@ const jsonLd = [
     description,
     author: { '@type': 'Person', name: SITE.author, url: absUrl('/about/') },
     about: topics.map((t) => t.name),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   },
   {
     '@context': 'https://schema.org',
@@ -141,6 +171,25 @@ const jsonLd = [
       already be on the roadmap.
     </p>
     <div class="more"><button type="button" id="more" class="btn" hidden>Show more</button></div>
+  </section>
+
+  <section class="wrap" style="margin-top:4rem" aria-labelledby="programs-h">
+    <h2 id="programs-h" class="display" style="font-size:2.6rem;margin:0 0 .4rem">When you're ready for structure</h2>
+    <p class="muted" style="margin:0 0 1.5rem;max-width:64ch">The videos are free and always will be. These programmes go deeper, with projects, code and feedback. <a href="/programs/" style="color:var(--accent)">See every programme →</a></p>
+    <ProductRail products={['enterprise-mastery', 'interview-playbook', 'ai-architect'].map((id) => PRODUCTS.find((p) => p.id === id)!)} campaign="home" heading="Most popular" />
+    <ul class="freelinks">
+      {FREE_LINKS.map((f) => <li><a class="chip" href={withUtm(f.url, 'home', 'free-links')} rel="noopener">{f.name} ↗</a></li>)}
+    </ul>
+  </section>
+
+  <section class="wrap faq" aria-labelledby="faq-h">
+    <h2 id="faq-h" class="display" style="font-size:2.6rem;margin:0 0 1.25rem">Questions</h2>
+    {faqs.map((f) => (
+      <details>
+        <summary>{f.q}</summary>
+        <p>{f.a}</p>
+      </details>
+    ))}
   </section>
 
   <section class="wrap" style="margin-top:3rem">
@@ -484,6 +533,34 @@ const jsonLd = [
     }
     .empty a {
       color: var(--accent);
+    }
+    .faq {
+      margin-top: 4rem;
+      max-width: 860px;
+    }
+    .faq details {
+      border-top: 1px solid var(--line);
+      padding: 1rem 0;
+    }
+    .faq details:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+    .faq summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 1.05rem;
+    }
+    .faq p {
+      color: var(--muted);
+      margin: 0.6rem 0 0;
+    }
+    .freelinks {
+      list-style: none;
+      padding: 0;
+      margin: 1.25rem 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
     .more {
       display: flex;

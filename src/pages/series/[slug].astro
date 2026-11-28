@@ -2,6 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import VideoCard from '../../components/VideoCard.astro';
 import CTA from '../../components/CTA.astro';
+import ProductRail from '../../components/ProductRail.astro';
+import { productsForVideos } from '../../lib/products';
 import { getAllSeries, formatDuration, truncate, type Series } from '../../lib/videos';
 import { TOPICS } from '../../config/topics';
 import { absUrl } from '../../config/site';
@@ -19,6 +21,7 @@ const topics = [...topicCounts.entries()]
   .map(([slug]) => TOPICS.find((t) => t.slug === slug)!)
   .filter(Boolean);
 const canonicalPath = `/series/${series.slug}/`;
+const products = productsForVideos(series.videos, 3);
 const description = truncate(
   `${series.title}: ${series.videos.length} free videos by Nachiketh Murthy in watch order${topics.length ? `, covering ${topics.map((t) => t.name).join(', ')}` : ''}. Watch the full playlist free.`,
   158,
@@ -64,6 +67,7 @@ const jsonLd = [
         <ul>{topics.map((t) => <li><a class="chip" href={`/topics/${t.slug}/`}>{t.name}</a></li>)}</ul>
       </div>
     )}
+    <div style="margin-top:2.5rem"><ProductRail products={products} campaign="series-page" content={series.slug} heading="Turn this series into a skill" /></div>
     <div class="lp__grid" style="margin-top:2.5rem">
       {series.videos.map((v, i) => <VideoCard video={v} index={i + 1} />)}
     </div>

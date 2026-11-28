@@ -5,6 +5,8 @@ export type Topic = {
   heading: string;
   /** Intro paragraph shown on the topic page and used as its meta description. */
   intro: string;
+  /** Search phrases this topic should rank for; shown on pages and used in structured data. */
+  keywords: string[];
   /** Matched against the video title, curated tags and series names. */
   match: RegExp;
 };
@@ -12,6 +14,7 @@ export type Topic = {
 export const TOPICS: Topic[] = [
   {
     slug: 'agentic-ai',
+    keywords: ["agentic AI", "AI agents explained", "agentic AI tutorial", "how AI agents work", "agentic AI course free", "agentic AI for engineers", "agentic AI 2026"],
     name: 'Agentic AI',
     heading: 'Agentic AI Videos: From Fundamentals to Production',
     intro:
@@ -20,6 +23,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'agentic-ai-interview-prep',
+    keywords: ["agentic AI interview questions", "AI engineer interview questions", "GenAI interview questions", "LLM interview questions", "AI agent interview questions and answers", "senior AI engineer interview"],
     name: 'Interview Prep',
     heading: 'Agentic AI Interview Questions & Prep Videos',
     intro:
@@ -28,6 +32,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'ai-system-design',
+    keywords: ["AI system design", "LLM system design interview", "agentic AI architecture", "AI architect", "GenAI system design", "design an AI agent for production"],
     name: 'System Design',
     heading: 'AI & Agentic System Design Videos',
     intro:
@@ -36,6 +41,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'production-agents',
+    keywords: ["AI agents in production", "deploy AI agents", "production-ready AI agents", "agent reliability", "LLM guardrails", "AI agent cost optimization", "agent latency"],
     name: 'Production Agents',
     heading: 'Production-Ready Agentic AI: Deployment, Reliability & Guardrails',
     intro:
@@ -44,6 +50,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'agent-ops',
+    keywords: ["AgentOps", "AI agent monitoring", "LLM observability", "agent tracing", "AI agent debugging in production"],
     name: 'Agent Ops',
     heading: 'Agentic AI Ops: Monitoring, Observability & Operations',
     intro:
@@ -52,6 +59,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'evals-and-testing',
+    keywords: ["LLM evaluation", "AI agent evals", "how to test AI agents", "LLM evals tutorial", "golden dataset", "RAG evaluation"],
     name: 'Evals & Testing',
     heading: 'Evaluating & Testing AI Agents',
     intro:
@@ -60,6 +68,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'rag',
+    keywords: ["RAG tutorial", "retrieval augmented generation", "production RAG", "RAG vs agents", "reranker", "vector database", "RAG system design"],
     name: 'RAG',
     heading: 'RAG (Retrieval-Augmented Generation) Videos',
     intro:
@@ -68,6 +77,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'agent-memory',
+    keywords: ["AI agent memory", "long-term memory for agents", "LangGraph memory", "agent memory architecture"],
     name: 'Agent Memory',
     heading: 'Agent Memory Architecture Videos',
     intro:
@@ -76,6 +86,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'agent-patterns-and-tools',
+    keywords: ["agent design patterns", "multi-agent systems", "planner worker pattern", "MCP model context protocol", "tool calling", "A2A protocol", "LangGraph"],
     name: 'Patterns, Tools & MCP',
     heading: 'Agent Design Patterns, Tool Calling, MCP & Multi-Agent Systems',
     intro:
@@ -84,6 +95,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'ai-governance-and-safety',
+    keywords: ["AI agent governance", "agentic AI security", "human in the loop", "AI agent permissions", "AI guardrails", "audit logging for AI agents"],
     name: 'Governance & Safety',
     heading: 'Agentic AI Governance, Safety & Security',
     intro:
@@ -92,6 +104,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'nvidia-ncp-aai',
+    keywords: ["NVIDIA NCP-AAI", "NCP-AAI exam", "NVIDIA Agentic AI certification", "NCP-AAI study guide", "NCP-AAI practice questions"],
     name: 'NVIDIA NCP-AAI',
     heading: 'NVIDIA NCP-AAI (Agentic AI Professional) Exam Prep',
     intro:
@@ -100,6 +113,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'claude-code',
+    keywords: ["Claude Code", "Claude Code tutorial", "Claude certified developer", "Claude certification exam", "Anthropic Claude for developers"],
     name: 'Claude Code',
     heading: 'Claude Code & Claude Developer Videos',
     intro:
@@ -108,6 +122,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'certifications',
+    keywords: ["AI certification", "NVIDIA certification prep", "Claude certification", "TensorFlow Developer Certificate", "AI exam preparation"],
     name: 'Certifications',
     heading: 'AI Certification Prep Videos',
     intro:
@@ -116,6 +131,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'forward-deployed-engineer',
+    keywords: ["forward deployed engineer", "forward deployed AI engineer", "FDE interview", "what is a forward deployed engineer", "FDE role"],
     name: 'Forward Deployed Engineer',
     heading: 'Forward Deployed AI Engineer (FDE) Videos',
     intro:
@@ -124,6 +140,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'ai-career-transition',
+    keywords: ["how to switch to AI", "career transition to AI engineer", "agentic AI roadmap", "AI career for software engineers", "DevOps to AI", "AI portfolio projects"],
     name: 'Career Transition',
     heading: 'Switching into Agentic AI: Career Guidance for Engineers',
     intro:
@@ -132,6 +149,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'genai-and-llms',
+    keywords: ["generative AI", "LLM fundamentals", "large language models explained", "transformers explained", "tokens and context window", "fine-tuning LLMs"],
     name: 'GenAI & LLMs',
     heading: 'Generative AI & LLM Fundamentals Videos',
     intro:
@@ -140,6 +158,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'mlops',
+    keywords: ["MLOps tutorial", "MLOps end to end project", "MLOps for DevOps engineers", "model deployment", "Docker for machine learning", "LLMOps"],
     name: 'MLOps',
     heading: 'MLOps Tutorials & Projects',
     intro:
@@ -148,6 +167,7 @@ export const TOPICS: Topic[] = [
   },
   {
     slug: 'machine-learning-and-data-science',
+    keywords: ["machine learning tutorial", "Python for data science", "NumPy tutorial", "Pandas tutorial", "PyTorch tutorial", "deep learning tutorial"],
     name: 'ML & Data Science',
     heading: 'Machine Learning, Deep Learning & Data Science Tutorials',
     intro:

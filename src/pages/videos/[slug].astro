@@ -1,11 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import CTA from '../../components/CTA.astro';
 import VideoCard from '../../components/VideoCard.astro';
+import ProductRail from '../../components/ProductRail.astro';
+import { productsForVideo } from '../../lib/products';
 import {
   getAllVideos,
   getRelated,
   getTopics,
+  pageTitle,
   getSeriesBySlug,
   metaDescription,
   descriptionToHtml,
@@ -36,9 +38,13 @@ const topics = video.topics
   .filter(Boolean)
   .sort((a, b) => (topicCount.get(a.slug) ?? 0) - (topicCount.get(b.slug) ?? 0));
 const related = getRelated(video, 8);
+const products = productsForVideo(video, 3);
+const keyTopics = topics.filter((t) => t.slug !== 'agentic-ai' || topics.length === 1).slice(0, 3);
+const searches = [...new Set(keyTopics.flatMap((t) => t.keywords.slice(0, 4)))].slice(0, 10);
+const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 const canonicalPath = `/videos/${video.slug}/`;
 const description = metaDescription(video);
-const title = `${video.title} | Nachiketh Murthy`;
+const title = pageTitle(video);
 const ytUrl = youtubeUrl(video);
 const dur = formatDuration(video.duration);
 
@@ -92,7 +98,8 @@ const videoLd: Record<string, unknown> = {
   isAccessibleForFree: true,
   author: { '@type': 'Person', name: SITE.author, url: absUrl('/about/') },
   publisher: { '@type': 'Organization', name: SITE.org, logo: { '@type': 'ImageObject', url: absUrl('/logo.png') } },
-  keywords: [...topics.map((t) => t.name), ...video.tags, ...video.series.map((s) => s.title)].join(', ') || undefined,
+  keywords: [...new Set([...topics.map((t) => t.name), ...searches, ...video.tags, ...video.series.map((s) => s.title)])].join(', ') || undefined,
+  about: keyTopics.map((t) => ({ '@type': 'Thing', name: t.name })),
 };
 if (video.date) videoLd.uploadDate = video.date;
 if (video.duration) videoLd.duration = isoDuration(video.duration);
@@ -155,7 +162,7 @@ const isShort = video.type === 'short';
         {(topics.length > 0 || video.series.length > 0) && (
           <ul class="vpage__chips">
             {topics.map((t) => <li><a class="chip" href={`/topics/${t.slug}/`}>{t.name}</a></li>)}
-            {video.series.map((s) => <li><a class="chip" href={`/series/${s.slug}/`}>▸ {s.title}</a></li>)}
+            {video.series.filter((s, i, a) => a.findIndex((x) => x.title.toLowerCase() === s.title.toLowerCase()) === i).map((s) => <li><a class="chip" href={`/series/${s.slug}/`}>▸ {s.title}</a></li>)}
           </ul>
         )}
       </div>
@@ -201,12 +208,38 @@ const isShort = video.type === 'short';
             {next ? <a class="pn__item pn__item--next" href={`/videos/${next.slug}/`}><span class="mono">Next in series →</span>{next.title}</a> : <span />}
           </nav>
         )}
+        {keyTopics.length > 0 && (
+          <section class="covers" aria-labelledby="covers-h">
+            <h2 id="covers-h" class="display sec-h">What this {isShort ? 'short' : video.type === 'live' ? 'session' : 'video'} covers</h2>
+            <ul class="covers__list">
+              {keyTopics.map((t) => (
+                <li>
+                  <a href={`/topics/${t.slug}/`}><strong>{t.name}</strong></a> — {firstSentence(t.intro)}{' '}
+                  <a class="covers__more" href={`/topics/${t.slug}/`}>All {t.name} videos →</a>
+                </li>
+              ))}
+            </ul>
+            {searches.length > 0 && (
+              <div class="searches">
+                <h3 class="mono searches__h">Related searches</h3>
+                <ul>
+                  {searches.map((k) => {
+                    const t = keyTopics.find((x) => x.keywords.includes(k))!;
+                    return <li><a class="chip" href={`/topics/${t.slug}/`}>{k}</a></li>;
+                  })}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
       </div>
 
       <aside class="vpage__side">
-        <CTA variant="compact" />
+        <ProductRail products={products.slice(0, 1)} campaign="video-sidebar" content={video.slug} heading="Recommended next step" layout="stack" />
       </aside>
     </div>
+
+    <div class="vpage__rail"><ProductRail products={products} campaign="video-page" content={video.slug} heading={`Go deeper on ${keyTopics[0]?.name ?? 'Agentic AI'}`} /></div>
 
     {related.length > 0 && (
       <section class="related" aria-labelledby="rel-h">
@@ -429,6 +462,48 @@ const isShort = video.type === 'short';
     }
     .related {
       margin-top: 4rem;
+    }
+    .vpage__rail {
+      margin-top: 3.5rem;
+    }
+    .covers {
+      margin-top: 2.5rem;
+    }
+    .covers__list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.8rem;
+      color: #d4d4d8;
+    }
+    .covers__list a {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .covers__list a.covers__more {
+      color: var(--accent);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .searches {
+      margin-top: 1.5rem;
+    }
+    .searches__h {
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 500;
+      margin: 0 0 0.6rem;
+    }
+    .searches ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
     }
     .related__grid {
       display: grid;

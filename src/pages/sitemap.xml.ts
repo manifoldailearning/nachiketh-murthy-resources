@@ -15,6 +15,7 @@ export function GET() {
   page('/topics/');
   page('/series/');
   page('/about/');
+  page('/programs/');
   for (const t of getTopics()) page(`/topics/${t.slug}/`);
   for (const s of getAllSeries()) page(`/series/${s.slug}/`);
   for (const v of videos) {
@@ -28,7 +29,7 @@ export function GET() {
       `<video:family_friendly>yes</video:family_friendly>`,
       `<video:uploader info="${absUrl('/about/')}">Nachiketh Murthy</video:uploader>`,
     ].join('');
-    page(`/videos/${v.slug}/`, v.date && !v.dateApprox ? v.date : updated, `<video:video>${video}</video:video>`);
+    page(`/videos/${v.slug}/`, v.date ?? updated, `<video:video>${video}</video:video>`);
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>

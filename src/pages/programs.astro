@@ -1,0 +1,119 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PRODUCTS, COMMUNITY, FREE_LINKS, withUtm } from '../config/products';
+import { TOPICS } from '../config/topics';
+import { absUrl, SITE } from '../config/site';
+
+const topicName = new Map(TOPICS.map((t) => [t.slug, t.name]));
+const groups: { title: string; ids: string[] }[] = [
+  { title: 'Build production Agentic AI', ids: ['enterprise-mastery', 'design-build', 'agentic-ops', 'prod-rag', 'evals'] },
+  { title: 'Interviews, system design & career', ids: ['interview-playbook', 'ai-architect', 'portfolio'] },
+  { title: 'Forward Deployed AI Engineer', ids: ['fde-residency', 'fde-pathway'] },
+  { title: 'Certification prep', ids: ['ncp-aai', 'nca-genl', 'claude-pack'] },
+  { title: 'Foundations: Python, GenAI & MLOps', ids: ['python', 'genai-nlp', 'mlops-bundle'] },
+];
+const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Manifold AI Learning programmes',
+    url: absUrl('/programs/'),
+    itemListElement: PRODUCTS.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      item: { '@type': 'Course', name: p.name, description: p.pitch, url: p.url, provider: { '@type': 'Organization', name: SITE.org, sameAs: SITE.website } },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title="Agentic AI Courses, Bootcamps & Certification Prep | Manifold AI Learning"
+  description="Programmes by Nachiketh Murthy: Agentic AI Enterprise Mastery Bootcamp, FDE + Agentic AI Interview Playbook, AI Architect System Design, Production RAG, AI Evals, NCP-AAI and Claude certification prep."
+  canonicalPath="/programs/"
+  {jsonLd}
+>
+  <section class="wrap lp">
+    <p class="eyebrow">Programmes</p>
+    <h1 class="display lp__title">Go from watching to shipping</h1>
+    <p class="lp__intro">
+      Every video in this library is free. When you want structure — projects, code, feedback and a cohort — pick the
+      programme that matches the problem you are solving right now.
+    </p>
+    <p class="lp__actions">
+      <a class="btn btn--accent" href={COMMUNITY.url} rel="noopener">{COMMUNITY.cta}</a>
+      <a class="btn" href={withUtm('https://manifoldailearning.com/agentic-ai-learning-paths', 'programs-page')} rel="noopener">Find your path by experience</a>
+    </p>
+    {
+      groups.map((g) => (
+        <section>
+          <h2 class="display lp__h2">{g.title}</h2>
+          <div class="pgrid">
+            {g.ids.map((id) => byId.get(id)!).map((p) => (
+              <a class="pg" href={withUtm(p.url, 'programs-page', p.id)} rel="noopener">
+                <span class="mono pg__kind">{p.kind}</span>
+                <span class="display pg__name">{p.name}</span>
+                <span class="pg__pitch">{p.pitch}</span>
+                <span class="pg__topics">
+                  {p.topics.slice(0, 3).map((t) => <span class="chip">{topicName.get(t)}</span>)}
+                </span>
+                <span class="pg__cta">{p.cta} →</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+    <h2 class="display lp__h2">Free, no login</h2>
+    <ul class="lp__series" style="list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem">
+      {FREE_LINKS.map((f) => <li><a class="chip" href={withUtm(f.url, 'programs-page', 'free')} rel="noopener">{f.name} ↗</a></li>)}
+      <li><a class="chip" href="/">All {''}free videos</a></li>
+    </ul>
+    <p class="muted" style="margin-top:2rem;font-size:.85rem">Prices, cohort dates and availability are on each programme page.</p>
+  </section>
+</BaseLayout>
+
+<style>
+  .pgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+  .pg {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+    padding: 1.3rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: var(--panel);
+    text-decoration: none;
+    transition: border-color 0.15s;
+  }
+  .pg:hover {
+    border-color: var(--accent);
+  }
+  .pg__kind {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .pg__name {
+    font-size: 1.9rem;
+  }
+  .pg__pitch {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .pg__topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .pg__cta {
+    font-weight: 600;
+    margin-top: 0.3rem;
+  }
+</style>

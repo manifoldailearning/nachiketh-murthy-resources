@@ -1,0 +1,112 @@
+---
+import type { Product } from '../config/products';
+import { COMMUNITY, withUtm } from '../config/products';
+
+type Props = {
+  products: Product[];
+  campaign: string;
+  content?: string;
+  heading?: string;
+  layout?: 'row' | 'stack';
+  showCommunity?: boolean;
+};
+const { products, campaign, content, heading = 'Go deeper', layout = 'row', showCommunity = true } = Astro.props as Props;
+const [primary, ...rest] = products;
+---
+
+<section class:list={['prail', `prail--${layout}`]} aria-label={heading}>
+  <p class="eyebrow prail__eyebrow">{heading}</p>
+  <div class="prail__grid">
+    {
+      primary && (
+        <a class="pcard pcard--primary" href={withUtm(primary.url, campaign, content)} rel="noopener" data-product={primary.id}>
+          <span class="pcard__kind mono">{primary.kind}</span>
+          <span class="pcard__name">{primary.name}</span>
+          <span class="pcard__pitch">{primary.pitch}</span>
+          <span class="pcard__cta">{primary.cta} →</span>
+        </a>
+      )
+    }
+    {
+      rest.map((p) => (
+        <a class="pcard" href={withUtm(p.url, campaign, content)} rel="noopener" data-product={p.id}>
+          <span class="pcard__kind mono">{p.kind}</span>
+          <span class="pcard__name">{p.name}</span>
+          <span class="pcard__pitch">{p.pitch}</span>
+          <span class="pcard__cta">{p.cta} →</span>
+        </a>
+      ))
+    }
+    {
+      showCommunity && (
+        <a class="pcard pcard--community" href={COMMUNITY.url} rel="noopener" data-product="community">
+          <span class="pcard__kind mono">Free · Community</span>
+          <span class="pcard__name">{COMMUNITY.name}</span>
+          <span class="pcard__pitch">{COMMUNITY.pitch}</span>
+          <span class="pcard__cta">{COMMUNITY.cta} →</span>
+        </a>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .prail__eyebrow {
+    margin-bottom: 0.9rem;
+  }
+  .prail__grid {
+    display: grid;
+    gap: 0.8rem;
+  }
+  .prail--row .prail__grid {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .pcard {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius);
+    background: var(--panel);
+    text-decoration: none;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .pcard:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .pcard--primary {
+    border-color: var(--accent);
+    background: linear-gradient(160deg, rgba(255, 106, 31, 0.14), var(--panel) 60%);
+  }
+  .pcard--community {
+    border-style: dashed;
+  }
+  .pcard__kind {
+    font-size: 0.66rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .pcard__name {
+    font-family: var(--display);
+    font-size: 1.55rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+  }
+  .pcard__pitch {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .pcard__cta {
+    margin-top: 0.35rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+  .pcard--primary .pcard__cta {
+    color: var(--accent);
+  }
+</style>

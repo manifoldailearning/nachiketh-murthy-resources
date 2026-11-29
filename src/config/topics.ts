@@ -62,7 +62,7 @@ export const TOPICS: Topic[] = [
     heading: "AI System Design & Agentic AI System Design: Interview Questions and Walkthroughs",
     intro:
       'How to design agentic and LLM systems that hold up in production: architecture trade-offs, failure boundaries, cost and latency budgets, and design walkthroughs for real use cases.',
-    match: /system design|architect|design an?\b|design (a|the|your)|what breaks first|trade-?off|scalab/i,
+    match: /system design|\barchitects?\b|(ai|agent|agentic|llm|rag|production|enterprise|\d-layer) architecture|design an?\b|design (a|the|your)|what breaks first|trade-?off|scalab/i,
   },
   {
     slug: 'production-agents',

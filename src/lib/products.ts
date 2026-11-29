@@ -48,9 +48,15 @@ export function productsFor(topics: string[], text = '', limit = 3): Product[] {
 /** News-led videos (layoffs etc.) get the community link only — no product push. */
 export const NEWS_LED = /layoff|laid off|job cuts|fired|redundan|hiring freeze/i;
 
+/** Interview videos always lead with the Interview Playbook — it is the entry course they sell best. */
+export const INTERVIEW_LED = /\binterview/i;
+
 export function productsForVideo(v: Video, limit = 3) {
   if (NEWS_LED.test(v.title)) return [];
-  return productsFor(v.topics, `${v.title} ${v.series.map((s) => s.title).join(' ')}`, limit);
+  const ranked = productsFor(v.topics, `${v.title} ${v.series.map((s) => s.title).join(' ')}`, limit);
+  if (!INTERVIEW_LED.test(v.title)) return ranked;
+  const playbook = byId.get('interview-playbook')!;
+  return [playbook, ...ranked.filter((p) => p !== playbook)].slice(0, limit);
 }
 
 export function productsForVideos(videos: Video[], limit = 3) {

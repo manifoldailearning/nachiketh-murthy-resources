@@ -58,7 +58,7 @@ export function GET() {
         name: p.name,
         url: ytUtm(p.url, v.youtubeId, p.id),
         // Bare URLs that, if already in the description, mean this product is already linked.
-        matchUrls: [new URL(p.url).host + new URL(p.url).pathname.replace(/\/$/, ''), ...(p.id === 'enterprise-mastery' ? ['bootcamp.nachiketh.in'] : [])],
+        matchUrls: [new URL(p.url).host + new URL(p.url).pathname.replace(/\/$/, ''), ...(p.id === 'enterprise-mastery' ? ['bootcamp.nachiketh.in'] : []), ...(p.id === 'interview-playbook' ? ['interview.nachiketh.in'] : [])],
       })),
       community: COMMUNITY.url,
     };

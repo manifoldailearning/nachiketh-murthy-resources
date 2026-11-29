@@ -67,7 +67,7 @@ export const PRODUCTS: Product[] = [
       'Move from naming AI components to defending why a design fits the constraint — quality, latency, cost and failure handling at senior-engineer depth.',
     cta: 'Explore AI Architect System Design',
     topics: ['ai-system-design', 'agentic-ai-interview-prep', 'production-agents'],
-    match: /system design|architect|design an?\b|trade-?off/i,
+    match: /system design|\barchitects?\b|(ai|agent|agentic|llm|rag|production) architecture|design an?\b|trade-?off/i,
     weight: 2,
   },
   {

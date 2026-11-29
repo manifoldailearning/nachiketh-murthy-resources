@@ -40,6 +40,7 @@ API = "https://www.googleapis.com/youtube/v3"
 SEP = "────────────"
 MAX_DESC = 4900
 MAX_TAG_CHARS = 460
+L1_COURSES = {"interview-playbook", "ai-architect"}
 
 
 def http(url: str, data: bytes | None = None, headers: dict | None = None, method: str | None = None):
@@ -110,12 +111,26 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
     original = sn.get("description", "") or ""
     desc, relinked = rewrite_links(original)
     tags = list(sn.get("tags", []) or [])
+    lead = p["products"][0] if p["products"] else None
+    lead_missing = bool(lead) and not any(m.lower() in desc.lower() for m in lead["matchUrls"])
+    # Entry (L1) courses convert best: videos missing their link jump the queue, and
+    # already-enriched videos get that one link added.
+    l1_missing = lead_missing and lead["id"] in L1_COURSES
+    boost = 1000 if l1_missing else 0
     if DONE_MARKER in desc:
-        # Already enriched: only fix outdated course links, if any.
-        if not relinked:
+        # Already enriched: fix outdated course links, and add the best-fit programme if it is missing.
+        lead_missing = l1_missing
+        if lead_missing:
+            line = f"🎓 {lead['name']}: {lead['url']}"
+            new_desc = desc.replace(f"{SEP}\n", f"{SEP}\n{line}\n", 1) if SEP in desc else f"{desc.rstrip()}\n\n{line}"
+            if len(new_desc) <= MAX_DESC:
+                desc = new_desc.replace("<", "‹").replace(">", "›")
+            else:
+                lead_missing = False
+        if not (relinked or lead_missing):
             return None
         return {"description": desc, "tags": tags, "gaps": 1, "relinked": relinked, "top": False,
-                "priority": (2 if p["type"] != "short" else 1) * math.log(p["views"] + 10)}
+                "priority": boost + (2 if p["type"] != "short" else 1) * math.log(p["views"] + 10)}
     low = desc.lower()
 
     top = ""
@@ -164,7 +179,7 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
             have.add(k.lower())
 
     gaps = bool(top) + bool(lines) + (len(new_tags) > len(tags)) + bool(relinked)
-    priority = (2 if p["type"] != "short" else 1) * gaps * math.log(p["views"] + 10)
+    priority = boost + (2 if p["type"] != "short" else 1) * (1 if boost else gaps) * math.log(p["views"] + 10)
     return {"description": new_desc, "tags": new_tags, "gaps": gaps, "priority": priority, "top": bool(top), "relinked": relinked}
 
 

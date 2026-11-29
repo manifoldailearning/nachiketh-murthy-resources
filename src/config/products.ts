@@ -43,7 +43,7 @@ export const PRODUCTS: Product[] = [
     pitch:
       'Connect architecture, tools, retrieval, evaluation and operations in one production-style build — the deeper path from working demo to a system you can own.',
     cta: 'Explore Enterprise Mastery',
-    topics: ['production-agents', 'agent-patterns-and-tools', 'agent-memory', 'ai-governance-and-safety', 'agent-ops', 'agentic-ai', 'ai-system-design', 'rag', 'evals-and-testing'],
+    topics: ['production-agents', 'agent-patterns-and-tools', 'agent-memory', 'ai-governance-and-safety', 'agent-ops', 'langgraph-and-mcp', 'agentic-ai-projects', 'agentic-ai', 'ai-system-design', 'rag', 'evals-and-testing'],
     weight: 3,
   },
   {
@@ -133,7 +133,7 @@ export const PRODUCTS: Product[] = [
     pitch:
       'Learn the concepts, create the architectures and build five applications with AI — and be able to explain what shipped and why each component is there.',
     cta: 'Explore Design & Build',
-    topics: ['agentic-ai', 'ai-career-transition', 'genai-and-llms'],
+    topics: ['agentic-ai-projects', 'agentic-ai', 'langgraph-and-mcp', 'ai-career-transition', 'genai-and-llms'],
     match: /beginner|first|start|learn|fundamental|what is|how .* works|journey/i,
   },
   {
@@ -144,7 +144,7 @@ export const PRODUCTS: Product[] = [
     pitch:
       'Make your judgement visible through implementation, decisions and ownership — portfolio evidence that senior AI roles actually respect.',
     cta: 'Build your AI portfolio',
-    topics: ['ai-career-transition'],
+    topics: ['ai-career-transition', 'agentic-ai-projects'],
     match: /portfolio|project|proof of work|explain your|senior/i,
   },
   {

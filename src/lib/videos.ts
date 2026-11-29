@@ -107,7 +107,42 @@ let titleCount: Map<string, number> | null = null;
 let summaryCount: Map<string, number> | null = null;
 const summaryKey = (v: Video) => plainSummary(v.description).slice(0, 140).toLowerCase();
 
-/** Page <title>: disambiguated when two uploads share a YouTube title. */
+const SEO_STOP = new Set(['tutorial', 'questions', 'prep', 'exam', 'course', '&', 'and', 'the', 'in', 'for']);
+const SEO_PRIORITY = [
+  'nvidia-ncp-aai', 'claude-code', 'forward-deployed-engineer', 'langgraph-and-mcp', 'rag', 'evals-and-testing',
+  'agent-memory', 'agent-ops', 'ai-governance-and-safety', 'agentic-ai-interview-prep', 'ai-system-design',
+  'agent-patterns-and-tools', 'mlops', 'machine-learning-and-data-science', 'genai-and-llms', 'agentic-ai-projects',
+  'production-agents', 'ai-career-transition', 'certifications', 'agentic-ai',
+];
+const SEO_GENERIC = new Set(['ai', 'agentic', 'agent', 'agents', 'llm']);
+const stripTags = (t: string) => t.replace(/\s*#[\p{L}\p{N}_]+/gu, '').replace(/\s+/g, ' ').trim();
+
+/** Most specific topic's keyword label, when the YouTube title doesn't already contain it. */
+function keywordSuffix(v: Video): string | null {
+  // Judge by the video's own title only (series names and tags are too noisy for a page title),
+  // picking topics in a fixed priority: specific tech/exams first, broad hubs last.
+  const isAgentic = /agent|agentic|llm|rag\b/i.test(v.title);
+  const topic = SEO_PRIORITY.map((slug) => TOPICS.find((t) => t.slug === slug)!)
+    .filter(Boolean)
+    .find(
+      (t) =>
+        v.topics.includes(t.slug) &&
+        t.match.test(v.title) &&
+        !(isAgentic && (t.slug === 'mlops' || t.slug === 'machine-learning-and-data-science')),
+    );
+  if (!topic) return null;
+  const title = v.title.toLowerCase();
+  // Skip when the title already carries the label's distinctive word(s); generic words like "AI" don't count.
+  const distinctive = topic.seoLabel
+    .toLowerCase()
+    .split(/[\s&-]+/)
+    .filter((w) => w && !SEO_STOP.has(w) && !SEO_GENERIC.has(w));
+  const stem = (w: string) => (w.length >= 6 ? w.slice(0, 6) : w.replace(/s$/, ''));
+  if (distinctive.length === 0 || distinctive.some((w) => title.includes(stem(w)))) return null;
+  return topic.seoLabel;
+}
+
+/** Page <title>: keyword-tagged when the YouTube title lacks the topic keyword, disambiguated for duplicate uploads. */
 export function pageTitle(v: Video): string {
   titleCount ??= getAllVideos().reduce((m, x) => m.set(x.title.toLowerCase(), (m.get(x.title.toLowerCase()) ?? 0) + 1), new Map());
   const dup = (titleCount.get(v.title.toLowerCase()) ?? 0) > 1;
@@ -118,7 +153,10 @@ export function pageTitle(v: Video): string {
     );
     if (twins.length > 1) tag = tag.replace(/\)$/, `, part ${twins.findIndex((x) => x.slug === v.slug) + 1})`);
   }
-  return `${v.title}${tag} | Nachiketh Murthy`;
+  const kw = keywordSuffix(v);
+  const base = `${stripTags(v.title) || v.title}${tag}`;
+  if (kw && base.length + kw.length + 3 <= 85) return `${base} | ${kw}`;
+  return `${base} | Nachiketh Murthy`;
 }
 
 function build() {
@@ -307,7 +345,7 @@ export function metaDescription(v: Video): string {
   const kind = v.type === 'short' ? 'short video' : v.type === 'live' ? 'live session recording' : 'video';
   const topic = v.series[0]?.title ?? 'Agentic AI, GenAI and production AI engineering';
   const when = v.date ? ` Published ${formatDate(v)}.` : '';
-  const name = pageTitle(v).replace(/ \| Nachiketh Murthy$/, '');
+  const name = pageTitle(v).replace(/ \| [^|]+$/, '');
   return truncate(`Watch "${name}" — a free ${kind} by Nachiketh Murthy from ${topic}.${when}`, 158);
 }
 

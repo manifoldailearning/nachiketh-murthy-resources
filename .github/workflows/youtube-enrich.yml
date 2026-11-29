@@ -1,0 +1,60 @@
+name: Enrich YouTube descriptions & tags
+
+# Adds the resources-page link, a keyword line, relevant programme links and missing
+# search tags to YouTube videos — additions only, ~180 videos/day (YouTube API quota),
+# highest priority first. Originals are logged to data/youtube-enrich-log.jsonl.
+#
+# Needs repository secrets YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN
+# (OAuth with the youtube.force-ssl scope). Without them it does nothing.
+
+on:
+  schedule:
+    - cron: '47 2 * * *' # 08:17 IST, an hour after the catalog sync
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview only (no changes on YouTube)'
+        type: boolean
+        default: true
+      max_updates:
+        description: 'Max videos to update in this run'
+        default: '180'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube-enrich
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Build plan
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci && npm run build
+      - name: Enrich videos
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '' }}
+          MAX_UPDATES: ${{ github.event_name == 'workflow_dispatch' && inputs.max_updates || '180' }}
+        run: python3 scripts/youtube_enrich.py
+      - name: Commit change log
+        run: |
+          if [ -z "$(git status --porcelain data/)" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git commit -m "chore: log YouTube enrichment"
+          git pull --rebase origin main
+          git push origin HEAD:main

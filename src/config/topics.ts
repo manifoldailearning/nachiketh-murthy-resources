@@ -142,12 +142,12 @@ export const TOPICS: Topic[] = [
     heading: "NVIDIA NCP-AAI Certification: Study Guide, Exam Prep & Practice Questions",
     intro:
       'Free preparation for the NVIDIA Certified Professional – Agentic AI (NCP-AAI) exam: what to study, how the exam thinks, and practice questions.',
-    match: /ncp|nvidia/i,
+    match: /ncp|agentic ai professional/i,
   },
   {
     slug: 'claude-code',
     keywords: ["claude code", "claude code tutorial", "claude code certification", "claude certified developer", "claude code setup", "claude code cli", "agentic ai claude"],
-    seoLabel: 'Claude Code Tutorial',
+    seoLabel: 'Claude Code & Claude Certification',
     name: 'Claude Code',
     heading: "Claude Code Tutorial & Claude Certification Prep",
     intro:
@@ -162,7 +162,7 @@ export const TOPICS: Topic[] = [
     heading: "AI Certification Prep: NVIDIA NCP-AAI, NCA-GENL, Claude & TensorFlow",
     intro:
       'Exam strategy and practice for AI certifications — NVIDIA NCP-AAI, Claude developer certification, TensorFlow Developer Certificate and more.',
-    match: /certif|exam|ncp/i,
+    match: /certif|exam|ncp|nvidia|nca-?genl/i,
   },
   {
     slug: 'forward-deployed-engineer',

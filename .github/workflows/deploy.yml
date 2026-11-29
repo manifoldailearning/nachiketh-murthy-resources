@@ -63,7 +63,7 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npm run build
+        run: npm run build && rm -f dist/youtube-plan.json
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

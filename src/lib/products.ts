@@ -33,7 +33,7 @@ export function productsFor(topics: string[], text = '', limit = 3): Product[] {
   const out = scored.slice(0, limit);
   // Keep the flagship in view on any Agentic AI content.
   const flagship = byId.get('enterprise-mastery')!;
-  if (!out.includes(flagship) && topics.some((t) => flagship.topics.includes(t))) {
+  if (limit >= 2 && !out.includes(flagship) && topics.some((t) => flagship.topics.includes(t))) {
     if (out.length >= limit) out.pop();
     out.push(flagship);
   }

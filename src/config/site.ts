@@ -8,6 +8,7 @@ export const SITE = {
   bootcamp: 'https://bootcamp.nachiketh.in',
   community: 'https://community.nachiketh.in',
   website: 'https://manifoldailearning.com',
+  home: 'https://nachiketh.in',
   instagram: 'https://www.instagram.com/nachikethai/',
   logo: '/logo.png',
 } as const;

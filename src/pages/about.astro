@@ -21,7 +21,7 @@ const jsonLd = [
       worksFor: { '@type': 'Organization', name: SITE.org, url: SITE.website },
       address: { '@type': 'PostalAddress', addressLocality: 'Bengaluru', addressCountry: 'IN' },
       knowsAbout: ['Agentic AI', 'Generative AI', 'AI system design', 'Retrieval-augmented generation', 'LLM evaluation', 'MLOps', 'Machine learning'],
-      sameAs: [SITE.youtube, SITE.instagram, SITE.website],
+      sameAs: [SITE.home, SITE.youtube, SITE.instagram, SITE.website, 'https://www.linkedin.com/in/nachiketh-murthy'],
       url: absUrl('/about/'),
       image: absUrl('/logo.png'),
     },
@@ -52,6 +52,7 @@ const jsonLd = [
       </p>
       <p class="about__tag display">Systems ship. Demos don't.</p>
       <ul class="about__links">
+        <li><a class="chip" href={SITE.home}>nachiketh.in</a></li>
         <li><a class="chip" href={SITE.youtube} rel="noopener">YouTube</a></li>
         <li><a class="chip" href={SITE.instagram} rel="noopener">Instagram</a></li>
         <li><a class="chip" href={SITE.website} rel="noopener">manifoldailearning.com</a></li>

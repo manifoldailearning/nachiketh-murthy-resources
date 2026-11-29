@@ -9,7 +9,7 @@ name: Enrich YouTube descriptions & tags
 
 on:
   schedule:
-    - cron: '47 2 * * *' # 08:17 IST, an hour after the catalog sync
+    - cron: '17 8 * * *' # 13:47 IST, just after YouTube's daily quota reset (midnight Pacific)
   workflow_dispatch:
     inputs:
       dry_run:

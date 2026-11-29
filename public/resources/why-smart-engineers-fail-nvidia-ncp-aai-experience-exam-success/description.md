@@ -6,4 +6,4 @@ They fail because exams test specific patterns — not experience.**
 - Why LangGraph implementation knowledge matters
 - The 5 repeat mistakes that cause a 65% score
 
-👉 **[Explore the NVIDIA NCP-AAI Prep Pack](https://learn.manifoldailearning.com/services/nvidiancpaai?utm_source=youtube&utm_campaign=nvidia-failures)**
+👉 **[Explore the NVIDIA NCP-AAI Prep Pack](https://manifoldailearning.com/services/nvidiancpaai?utm_source=youtube&utm_campaign=nvidia-failures)**

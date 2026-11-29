@@ -32,6 +32,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / "dist" / "youtube-plan.json"
+LINK_MAP = json.loads((ROOT / "src" / "config" / "link-map.json").read_text())["map"]
+URL_RE = __import__("re").compile(r"https?://[^\s)\]>\"'\u201d]+")
 LOG = ROOT / "data" / "youtube-enrich-log.jsonl"
 DONE_MARKER = "resources.nachiketh.in/videos/"
 API = "https://www.googleapis.com/youtube/v3"
@@ -80,11 +82,40 @@ def tag_len(tags: list[str]) -> int:
     return sum(len(t) + (2 if " " in t else 0) for t in tags) + max(0, len(tags) - 1)
 
 
+def rewrite_links(text: str) -> tuple[str, int]:
+    """Point old course links at their current pages (query strings kept)."""
+    count = 0
+
+    def fix(m):
+        nonlocal count
+        url = m.group(0)
+        trail = ""
+        while url and url[-1] in ".,;:!":
+            trail = url[-1] + trail
+            url = url[:-1]
+        base, sep, rest = url.partition("?")
+        if not sep:
+            base, sep, rest = url.partition("#")
+        key = "https://" + base.split("://", 1)[-1].rstrip("/")
+        new = LINK_MAP.get(key)
+        if not new:
+            return m.group(0)
+        count += 1
+        return new + (sep + rest if sep else "") + trail
+
+    return URL_RE.sub(fix, text), count
+
+
 def plan_changes(p: dict, sn: dict) -> dict | None:
-    desc = sn.get("description", "") or ""
+    original = sn.get("description", "") or ""
+    desc, relinked = rewrite_links(original)
     tags = list(sn.get("tags", []) or [])
     if DONE_MARKER in desc:
-        return None
+        # Already enriched: only fix outdated course links, if any.
+        if not relinked:
+            return None
+        return {"description": desc, "tags": tags, "gaps": 1, "relinked": relinked, "top": False,
+                "priority": (2 if p["type"] != "short" else 1) * math.log(p["views"] + 10)}
     low = desc.lower()
 
     top = ""
@@ -100,17 +131,26 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
     if "community.nachiketh.in" not in low:
         lines.append(f"🤝 Free Agentic AI community: {p['community']}")
 
-    new_desc = desc.rstrip()
-    if lines:
-        new_desc = f"{new_desc}\n\n{SEP}\n" + "\n".join(lines) if new_desc else "\n".join(lines)
-    if top:
-        new_desc = f"{top}\n\n{new_desc}"
-    new_desc = new_desc.replace("<", "‹").replace(">", "›")  # YouTube rejects angle brackets
-    if len(new_desc) > MAX_DESC:
-        # Keep the link block; drop the top line first, then programme lines, if over the limit.
-        if top:
-            return plan_changes({**p, "type": "short"}, sn)
-        return None
+    def compose(with_top: bool, with_lines: list[str]) -> str:
+        body = desc.rstrip()
+        if with_lines:
+            body = f"{body}\n\n{SEP}\n" + "\n".join(with_lines) if body else "\n".join(with_lines)
+        if with_top and top:
+            body = f"{top}\n\n{body}"
+        return body.replace("<", "‹").replace(">", "›")  # YouTube rejects angle brackets
+
+    site_line = f"📚 Free notes, slides & related videos: {p['page']}"
+    minimal = [site_line] if top else [l for l in lines if l.startswith("📚")]
+    # Near YouTube's 5,000-character limit: drop the top line, then programme lines, then everything but the fixed links.
+    for with_top, with_lines in ((True, lines), (False, ([site_line] if top else []) + [l for l in lines if not l.startswith("📚")]),
+                                 (False, minimal), (False, [])):
+        new_desc = compose(with_top, with_lines)
+        if len(new_desc) <= MAX_DESC:
+            top = top if with_top else ""
+            lines = with_lines
+            break
+    else:
+        new_desc = desc  # links fixed only
 
     new_tags = tags[:]
     if len(tags) < 5:
@@ -123,9 +163,9 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
             new_tags.append(k)
             have.add(k.lower())
 
-    gaps = bool(top) + bool(lines) + (len(new_tags) > len(tags))
+    gaps = bool(top) + bool(lines) + (len(new_tags) > len(tags)) + bool(relinked)
     priority = (2 if p["type"] != "short" else 1) * gaps * math.log(p["views"] + 10)
-    return {"description": new_desc, "tags": new_tags, "gaps": gaps, "priority": priority, "top": bool(top)}
+    return {"description": new_desc, "tags": new_tags, "gaps": gaps, "priority": priority, "top": bool(top), "relinked": relinked}
 
 
 def update_video(vid: str, sn: dict, ch: dict, token: str) -> None:
@@ -173,6 +213,7 @@ def main() -> int:
         for p, sn, ch in todo[: min(limit, 5)]:
             print("\n" + "=" * 70 + f"\n{p['title']}  ({p['type']}, {p['views']} views)")
             print(f"tags: {len(sn.get('tags') or [])} -> {len(ch['tags'])}: {ch['tags'][len(sn.get('tags') or []):]}")
+            print(f"old course links updated: {ch['relinked']}")
             old = sn.get("description") or ""
             if ch["top"]:
                 print("TOP + " + ch["description"].split("\n", 1)[0])

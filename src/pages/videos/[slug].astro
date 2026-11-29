@@ -8,6 +8,7 @@ import {
   getRelated,
   getTopics,
   pageTitle,
+  updateLinks,
   getSeriesBySlug,
   metaDescription,
   descriptionToHtml,
@@ -52,7 +53,7 @@ const dur = formatDuration(video.duration);
 let descriptionHtml = '';
 if (video.descriptionFile) {
   try {
-    const md = await fs.readFile(path.join(process.cwd(), 'public', video.descriptionFile.replace(/^\/+/, '')), 'utf8');
+    const md = updateLinks(await fs.readFile(path.join(process.cwd(), 'public', video.descriptionFile.replace(/^\/+/, '')), 'utf8'));
     const marked = new Marked({
       renderer: {
         link({ href, title: t, tokens }) {

@@ -1,6 +1,21 @@
 import rawCurated from '../../videos.json';
 import rawCatalog from '../data/catalog.json';
 import { TOPICS, type Topic } from '../config/topics';
+import linkMap from '../config/link-map.json';
+
+const LINKS = (linkMap as { map: Record<string, string> }).map;
+/** Point old course links (learn.manifoldailearning.com, manifoldailearning.in) at their current pages. */
+export function updateLinks(text: string): string {
+  return text.replace(/https?:\/\/[^\s)\]>"'\u201d]+/g, (url) => {
+    const m = url.match(/^(.*?)([.,;:!]*)$/)!;
+    const [core, trail] = [m[1], m[2]];
+    const cut = core.search(/[?#]/);
+    const base = cut === -1 ? core : core.slice(0, cut);
+    const rest = cut === -1 ? '' : core.slice(cut);
+    const next = LINKS[`https://${base.replace(/^https?:\/\//, '').replace(/\/$/, '')}`];
+    return next ? next + rest + trail : url;
+  });
+}
 
 export type VideoResourceType = 'pdf' | 'html' | 'code' | 'slides' | 'link' | 'text';
 export type VideoResource = { label: string; type: VideoResourceType; url: string };
@@ -194,7 +209,7 @@ function build() {
       sortDate: date ?? est.get(v.id) ?? '2000-01-01',
       duration: v.duration,
       views: v.views,
-      description: (v.description || c?.description || '').trim(),
+      description: updateLinks((v.description || c?.description || '').trim()),
       descriptionFile: c?.descriptionFile,
       primaryCta: c?.primaryCta,
       tags,
@@ -218,7 +233,7 @@ function build() {
       sortDate: c.date,
       duration: null,
       views: null,
-      description: c.description,
+      description: updateLinks(c.description),
       descriptionFile: c.descriptionFile,
       primaryCta: c.primaryCta,
       tags: c.tags,

@@ -167,7 +167,7 @@
     ],
     "primaryCta": {
       "label": "Get NVIDIA NCP AAI prep Pack\n",
-      "url": "https://learn.manifoldailearning.com/services/nvidiancpaai"
+      "url": "https://manifoldailearning.com/services/nvidiancpaai"
     }
   },
   {
@@ -660,7 +660,7 @@
     "slug": "why-smart-engineers-fail-nvidia-ncp-aai-experience-exam-success",
     "youtubeId": "LHIdy9f0g0I",
     "date": "2026-01-27",
-    "description": "**Smart engineers don’t fail because they lack skill. They fail because exams test specific patterns — not experience.** ## What you’ll learn - Why NVIDIA platform questions silently cost 7–10% - Why LangGraph implementation knowledge matters - The 5 repeat mistakes that cause a 65% score 👉 **[Explore the NVIDIA NCP-AAI Prep Pack](https://learn.manifoldailearning.com/services/nvidiancpaai?utm_source=youtube&utm_campaign=nvidia-failures)**",
+    "description": "**Smart engineers don’t fail because they lack skill. They fail because exams test specific patterns — not experience.** ## What you’ll learn - Why NVIDIA platform questions silently cost 7–10% - Why LangGraph implementation knowledge matters - The 5 repeat mistakes that cause a 65% score 👉 **[Explore the NVIDIA NCP-AAI Prep Pack](https://manifoldailearning.com/services/nvidiancpaai?utm_source=youtube&utm_campaign=nvidia-failures)**",
     "descriptionFile": "/resources/why-smart-engineers-fail-nvidia-ncp-aai-experience-exam-success/description.md",
     "tags": [
       "nvidia-ncpaai",
@@ -685,7 +685,7 @@
     ],
     "primaryCta": {
       "label": "get nvidia prep pack",
-      "url": "https://learn.manifoldailearning.com/services/nvidiancpaai"
+      "url": "https://manifoldailearning.com/services/nvidiancpaai"
     }
   }
 ]

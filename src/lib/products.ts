@@ -50,13 +50,19 @@ export const NEWS_LED = /layoff|laid off|job cuts|fired|redundan|hiring freeze/i
 
 /** Interview videos always lead with the Interview Playbook — it is the entry course they sell best. */
 export const INTERVIEW_LED = /\binterview/i;
+export const NVIDIA_LED = /nvidia|\bncp\b|\bnca\b|nca-genl|ncp-aai/i;
+const NCA_GENL = /nca|genl|associate|generative ai llm|gen ai llm/i;
 
 export function productsForVideo(v: Video, limit = 3) {
   if (NEWS_LED.test(v.title)) return [];
   const ranked = productsFor(v.topics, `${v.title} ${v.series.map((s) => s.title).join(' ')}`, limit);
-  if (!INTERVIEW_LED.test(v.title)) return ranked;
-  const playbook = byId.get('interview-playbook')!;
-  return [playbook, ...ranked.filter((p) => p !== playbook)].slice(0, limit);
+  // NVIDIA exam videos lead with that exam's prep course; interview videos with the Interview Playbook.
+  const leadId = NVIDIA_LED.test(v.title)
+    ? (NCA_GENL.test(v.title) ? 'nca-genl' : 'ncp-aai')
+    : INTERVIEW_LED.test(v.title) ? 'interview-playbook' : null;
+  if (!leadId) return ranked;
+  const lead = byId.get(leadId)!;
+  return [lead, ...ranked.filter((p) => p !== lead)].slice(0, limit);
 }
 
 export function productsForVideos(videos: Video[], limit = 3) {

@@ -40,7 +40,7 @@ API = "https://www.googleapis.com/youtube/v3"
 SEP = "────────────"
 MAX_DESC = 4900
 MAX_TAG_CHARS = 460
-L1_COURSES = {"interview-playbook", "ai-architect"}
+L1_COURSES = {"interview-playbook", "ai-architect", "ncp-aai", "nca-genl"}
 
 
 def http(url: str, data: bytes | None = None, headers: dict | None = None, method: str | None = None):

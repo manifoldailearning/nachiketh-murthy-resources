@@ -2,6 +2,7 @@
  * Build-time plan for scripts/youtube_enrich.py: what to add to each YouTube video
  * (site link, keyword line, tags, relevant programme links). Removed from dist before deploy.
  */
+import { SITE } from '../config/site';
 import { getAllVideos, getTopics, type Video } from '../lib/videos';
 import { productsForVideo, NEWS_LED } from '../lib/products';
 import { TOPICS } from '../config/topics';
@@ -61,6 +62,7 @@ export function GET() {
         matchUrls: [new URL(p.url).host + new URL(p.url).pathname.replace(/\/$/, ''), ...(p.id === 'enterprise-mastery' ? ['bootcamp.nachiketh.in'] : []), ...(p.id === 'interview-playbook' ? ['interview.nachiketh.in'] : [])],
       })),
       community: COMMUNITY.url,
+      workshop: newsLed ? null : ytUtm(SITE.workshops, v.youtubeId, 'workshop'),
     };
   });
   return new Response(JSON.stringify(plan), { headers: { 'Content-Type': 'application/json' } });

@@ -40,6 +40,8 @@ API = "https://www.googleapis.com/youtube/v3"
 SEP = "────────────"
 MAX_DESC = 4900
 MAX_TAG_CHARS = 460
+WORKSHOP_MATCH = "manifoldailearning.com/workshops"
+WORKSHOP_LABEL = "🔴 Free live workshop every week (with replays)"
 L1_COURSES = {"interview-playbook", "ai-architect", "ncp-aai", "nca-genl"}
 
 
@@ -127,7 +129,13 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
                 desc = new_desc.replace("<", "‹").replace(">", "›")
             else:
                 lead_missing = False
-        if not (relinked or lead_missing):
+        workshop_added = False
+        if p.get("workshop") and WORKSHOP_MATCH not in desc.lower():
+            line = f"{WORKSHOP_LABEL}: {p['workshop']}"
+            new_desc = desc.replace(f"{SEP}\n", f"{SEP}\n{line}\n", 1) if SEP in desc else f"{desc.rstrip()}\n\n{line}"
+            if len(new_desc) <= MAX_DESC:
+                desc, workshop_added = new_desc, True
+        if not (relinked or lead_missing or workshop_added):
             return None
         return {"description": desc, "tags": tags, "gaps": 1, "relinked": relinked, "top": False,
                 "priority": boost + (2 if p["type"] != "short" else 1) * math.log(p["views"] + 10)}
@@ -143,6 +151,8 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
     for prod in p["products"]:
         if not any(m.lower() in low for m in prod["matchUrls"]):
             lines.append(f"🎓 {prod['name']}: {prod['url']}")
+    if p.get("workshop") and WORKSHOP_MATCH not in low:
+        lines.insert(1 if lines and lines[0].startswith("📚") else 0, f"{WORKSHOP_LABEL}: {p['workshop']}")
     if "community.nachiketh.in" not in low:
         lines.append(f"🤝 Free Agentic AI community: {p['community']}")
 

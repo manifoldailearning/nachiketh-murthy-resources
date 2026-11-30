@@ -7,6 +7,7 @@ export const SITE = {
   youtube: 'https://www.youtube.com/@manifoldailearning',
   bootcamp: 'https://bootcamp.nachiketh.in',
   community: 'https://community.nachiketh.in',
+  workshops: 'https://manifoldailearning.com/workshops',
   website: 'https://manifoldailearning.com',
   home: 'https://nachiketh.in',
   instagram: 'https://www.instagram.com/nachikethai/',

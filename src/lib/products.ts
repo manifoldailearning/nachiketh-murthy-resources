@@ -51,7 +51,7 @@ export const NEWS_LED = /layoff|laid off|job cuts|fired|redundan|hiring freeze/i
 /** Interview videos always lead with the Interview Playbook — it is the entry course they sell best. */
 export const INTERVIEW_LED = /\binterview/i;
 export const NVIDIA_LED = /nvidia|\bncp\b|\bnca\b|nca-genl|ncp-aai/i;
-const NCA_GENL = /nca|genl|associate|generative ai llm|gen ai llm/i;
+const NCA_GENL = /nca|genl|associate|generative ai (with )?llms?|gen ai llm/i;
 
 export function productsForVideo(v: Video, limit = 3) {
   if (NEWS_LED.test(v.title)) return [];

@@ -1,5 +1,6 @@
 ---
 import { SITE } from '../config/site';
+import { withUtm } from '../config/products';
 
 type Props = { variant?: 'default' | 'compact' };
 const { variant = 'default' } = Astro.props as Props;
@@ -10,12 +11,14 @@ const { variant = 'default' } = Astro.props as Props;
     <p class="eyebrow">Next step</p>
     <p class="display cta__title">You can build it.<br />Now learn to own it.</p>
     <p class="cta__text">
-      Get the free patterns, slides and interview prep in the community. When you want structured, production-focused
+      Join a free live workshop every week, with replays and resources, and get the patterns, slides and interview prep
+      in the community. When you want structured, production-focused
       learning, the Agentic AI Enterprise Bootcamp is where we build and ship real systems together.
     </p>
   </div>
   <div class="cta__actions">
-    <a class="btn btn--accent" href={SITE.community} rel="noopener">Join the free community</a>
+    <a class="btn btn--accent" href={withUtm(SITE.workshops, 'workshop', 'cta')} rel="noopener">Reserve a free live workshop</a>
+    <a class="btn" href={SITE.community} rel="noopener">Join the free community</a>
     <a class="btn" href={SITE.bootcamp} rel="noopener">Explore the Bootcamp</a>
   </div>
   <a class="cta__by mono" href="/about/">By Nachiketh Murthy · Founder, Manifold AI Learning</a>

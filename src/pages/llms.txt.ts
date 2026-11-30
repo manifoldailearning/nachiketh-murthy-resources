@@ -28,6 +28,7 @@ export function GET() {
     `- [Full sitemap](${absUrl('/sitemap.xml')})`,
     `- [About ${SITE.author}](${absUrl('/about/')})`,
     `- [YouTube channel](${SITE.youtube})`,
+    `- [Free live workshops, replays and resources](${SITE.workshops})`,
     `- [Free community](${SITE.community})`,
     `- [Agentic AI Enterprise Bootcamp](${SITE.bootcamp})`,
     '',

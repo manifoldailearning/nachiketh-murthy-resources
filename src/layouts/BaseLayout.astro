@@ -408,9 +408,42 @@ const nav = [
           grid-column: 1 / -1;
         }
       }
+      .workshop-bar {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.6rem;
+        padding: 0.5rem 1rem;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line-2);
+        color: var(--text);
+        font-size: 0.85rem;
+        text-decoration: none;
+        text-align: center;
+      }
+      .workshop-bar strong {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .workshop-bar:hover strong {
+        text-decoration: underline;
+      }
+      .workshop-bar__dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #e5484d;
+        flex: none;
+      }
     </style>
   </head>
   <body>
+    <a class="workshop-bar" href={withUtm(SITE.workshops, 'workshop', 'banner')} rel="noopener">
+      <span class="workshop-bar__dot" aria-hidden="true"></span>
+      <span>Free live workshops every week<span class="hide-sm">, with replays and resources</span></span>
+      <strong>Reserve your free place →</strong>
+    </a>
     <header class="site-header">
       <div class="wrap site-header__row">
         <a class="brand" href="/" aria-label="Free Agentic AI Resources — home">

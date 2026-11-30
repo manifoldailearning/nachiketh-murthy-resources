@@ -1,6 +1,7 @@
 ---
 import type { Product } from '../config/products';
 import { COMMUNITY, withUtm } from '../config/products';
+import { SITE } from '../config/site';
 
 type Props = {
   products: Product[];
@@ -36,6 +37,16 @@ const [primary, ...rest] = products;
           <span class="pcard__cta">{p.cta} →</span>
         </a>
       ))
+    }
+    {
+      showCommunity && (
+        <a class="pcard pcard--community" href={withUtm(SITE.workshops, 'workshop', content ?? campaign)} rel="noopener" data-product="workshop">
+          <span class="pcard__kind mono">Free · Live every week</span>
+          <span class="pcard__name">Free live workshops</span>
+          <span class="pcard__pitch">Work through a real agentic system live with Nachiketh, then keep the replays and resources.</span>
+          <span class="pcard__cta">Reserve your free place →</span>
+        </a>
+      )
     }
     {
       showCommunity && (

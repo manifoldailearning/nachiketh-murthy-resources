@@ -209,7 +209,7 @@ function build() {
       sortDate: date ?? est.get(v.id) ?? '2000-01-01',
       duration: v.duration,
       views: v.views,
-      description: updateLinks((v.description || c?.description || '').trim()),
+      description: stripEnrichment(updateLinks((v.description || c?.description || '').trim())),
       descriptionFile: c?.descriptionFile,
       primaryCta: c?.primaryCta,
       tags,
@@ -233,7 +233,7 @@ function build() {
       sortDate: c.date,
       duration: null,
       views: null,
-      description: updateLinks(c.description),
+      description: stripEnrichment(updateLinks(c.description)),
       descriptionFile: c.descriptionFile,
       primaryCta: c.primaryCta,
       tags: c.tags,
@@ -337,6 +337,23 @@ export function formatDate(v: Pick<Video, 'date' | 'dateApprox'>): string {
 }
 
 export const TYPE_LABEL: Record<VideoType, string> = { video: 'Video', short: 'Short', live: 'Live session' };
+
+/**
+ * Lines the daily YouTube job adds (workshop and programme links, the library line, the
+ * community line, the separator). The site shows its own rail for these, so they are
+ * dropped from page text and meta descriptions.
+ */
+const ENRICH_LINE =
+  /^(?:[🔴🎓🤝📚][^\n]*https?:\/\/\S*(?:utm_medium=description|resources\.nachiketh\.in\/videos\/|community\.nachiketh\.in)\S*|[^\n]{0,80}\| Free notes, slides & related videos: https?:\/\/resources\.nachiketh\.in\/\S*|─{6,})\s*$/u;
+
+export function stripEnrichment(text: string): string {
+  return text
+    .split('\n')
+    .filter((l) => !ENRICH_LINE.test(l.trim()))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 
 /** Clean description text for meta tags: no URLs, hashtags or emoji clutter. */
 export function plainSummary(text: string): string {

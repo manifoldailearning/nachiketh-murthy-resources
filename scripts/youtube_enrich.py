@@ -24,6 +24,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+import re
 import os
 import sys
 import urllib.parse
@@ -193,6 +194,45 @@ def plan_changes(p: dict, sn: dict) -> dict | None:
     return {"description": new_desc, "tags": new_tags, "gaps": gaps, "priority": priority, "top": bool(top), "relinked": relinked}
 
 
+CTA_LINE = re.compile(r"^[🔴🎓] [^\n]*: https?://\S*utm_medium=description\S*$")
+
+
+def cta_to_top(desc: str) -> str:
+    """Move the workshop and programme lines to the very top, workshop first.
+
+    The rest of the end block (library and community lines) stays at the bottom; the
+    separator goes if nothing is left under it. Idempotent."""
+    lines = desc.split("\n")
+    cta = [l.strip() for l in lines if CTA_LINE.match(l.strip())]
+    if not cta:
+        return desc
+    rest = [l for l in lines if not CTA_LINE.match(l.strip())]
+    while rest and not rest[-1].strip():
+        rest.pop()
+    if rest and rest[-1].strip() == SEP:
+        rest.pop()
+        while rest and not rest[-1].strip():
+            rest.pop()
+    while rest and not rest[0].strip():
+        rest.pop(0)
+    cta.sort(key=lambda l: 0 if l.startswith("🔴") else 1)
+    body = "\n".join(rest)
+    return "\n".join(cta) + ("\n\n" + body if body else "")
+
+
+def plan_all(p: dict, sn: dict) -> dict | None:
+    """plan_changes, then the workshop and programme lines moved to the top."""
+    ch = plan_changes(p, sn)
+    base = ch["description"] if ch else (sn.get("description") or "")
+    moved = cta_to_top(base)
+    if not ch and moved == base:
+        return None
+    if not ch:
+        ch = {"tags": sn.get("tags") or [], "gaps": 0, "top": False, "relinked": 0,
+              "priority": (2 if p["type"] != "short" else 1) * math.log(p["views"] + 10)}
+    return {**ch, "description": moved}
+
+
 def update_video(vid: str, sn: dict, ch: dict, token: str) -> None:
     snippet = {
         "title": sn["title"],
@@ -228,7 +268,7 @@ def main() -> int:
         sn = snippets.get(p["id"])
         if not sn:
             continue
-        ch = plan_changes(p, sn)
+        ch = plan_all(p, sn)
         if ch and (ch["description"] != (sn.get("description") or "") or ch["tags"] != (sn.get("tags") or [])):
             todo.append((p, sn, ch))
     todo.sort(key=lambda x: -x[2]["priority"])

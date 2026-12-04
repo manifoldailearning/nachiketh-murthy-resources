@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import rawCurated from '../../videos.json';
 import rawCatalog from '../data/catalog.json';
 import { TOPICS, type Topic } from '../config/topics';
@@ -216,7 +218,7 @@ function build() {
       ytTags: (v.tags ?? []).slice(0, 12),
       topics: topicsFor(haystack),
       series,
-      resources: c?.resources ?? [],
+      resources: existingResources(c?.resources ?? []),
     });
     seen.add(v.id);
   }
@@ -240,7 +242,7 @@ function build() {
       ytTags: [],
       topics: topicsFor(`${c.title} ${c.tags.join(' ')}`),
       series: [],
-      resources: c.resources ?? [],
+      resources: existingResources(c.resources ?? []),
     });
   }
   videos.sort((a, b) => b.sortDate.localeCompare(a.sortDate));
@@ -345,6 +347,11 @@ export const TYPE_LABEL: Record<VideoType, string> = { video: 'Video', short: 'S
  */
 const ENRICH_LINE =
   /^(?:[🔴🎓🤝📚][^\n]*https?:\/\/\S*(?:utm_medium=description|resources\.nachiketh\.in\/videos\/|community\.nachiketh\.in)\S*|[^\n]{0,80}\| Free notes, slides & related videos: https?:\/\/resources\.nachiketh\.in\/\S*|─{6,})\s*$/u;
+
+/** Drop links to files under /resources/ that aren't in public/ (they would 404). */
+function existingResources(list: VideoResource[]): VideoResource[] {
+  return list.filter((r) => !r.url.startsWith('/') || existsSync(join(process.cwd(), 'public', decodeURIComponent(r.url))));
+}
 
 export function stripEnrichment(text: string): string {
   return text
